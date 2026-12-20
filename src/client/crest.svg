@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 132" fill="#e0d59b">
+  <defs>
+    <g id="laurel">
+      <path d="M99 106Q37 85 54 24Q41 82 99 104M54 29Q50 17 64 8Q64 18 54 29M51 44Q40 39 38 23Q51 29 51 44M54 59Q40 57 32 42Q49 46 54 59M60 73Q42 74 33 62Q49 61 60 73M70 87Q51 91 42 81Q55 76 70 87M87 98Q69 106 57 97Q71 91 87 98M54 45Q54 31 69 25Q64 39 54 45M58 60Q55 46 70 40Q67 52 58 60M64 74Q58 61 72 53Q73 65 64 74M75 85Q64 76 76 67Q80 78 75 85M90 96Q78 90 83 79Q91 87 90 96"/>
+      <path d="M32 69H9l-5-4 5-4 5 4zM35 108h27l-22 2z"/>
+    </g>
+  </defs>
+  <use href="#laurel"/><use href="#laurel" transform="translate(200) scale(-1 1)"/>
+  <path d="m79 14 12 9 9-15 9 15 12-9-5 19H84zm5 22h32v3H84z"/>
+  <circle cx="79" cy="12" r="2.6"/><circle cx="121" cy="12" r="2.6"/><circle cx="100" cy="6" r="3"/>
+  <path d="M100 44C95 53 78 59 78 71Q82 88 98 78Q98 86 89 91H111Q102 86 102 78Q118 88 122 71C122 59 105 53 100 44"/>
+  <text x="102" y="127" text-anchor="middle" font-family="Georgia,serif" font-size="17" font-weight="bold" letter-spacing="5">DAIFUGO</text>
+</svg>

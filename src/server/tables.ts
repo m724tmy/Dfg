@@ -8,7 +8,7 @@ import { deckOf, ranks } from '../game/cards.js';
 import { applyGameAction, automatedAction, choiceFor, createGame, seats, type Game, type Seat } from '../game/game.js';
 import { moveLabel } from '../game/moves.js';
 import { defaultSettings, normalizeRules, presetRules, ruleKeys, type RuleKey, type Settings } from '../game/rules.js';
-import { roomPattern, setLength, type Ack, type ClientEvents, type Command, type RoomView, type ServerEvents } from '../protocol.js';
+import { motionMs, roomPattern, setLength, type Ack, type ClientEvents, type Command, type RoomView, type ServerEvents } from '../protocol.js';
 
 type TableSocket = Socket<ClientEvents, ServerEvents, Record<string, never>, { room: Room; seat: Seat }>;
 type Participant = {
@@ -29,6 +29,7 @@ type Room = {
   setNumber: number;
   gameNumber: number;
   game: Game | null;
+  motion?: { kind: 'deal' | 'pass' | 'clear'; seat: Seat; clear: boolean; started: number; timer: ReturnType<typeof setTimeout> };
   cpuTimer: ReturnType<typeof setTimeout> | null;
   lastActivity: number;
 };
@@ -77,8 +78,10 @@ function makePlayer(name: string, deadline: number | null, cpu = false): Partici
 
 function viewFor(room: Room, you: Seat): RoomView {
   const game = room.game;
-  const phase = !game ? 'lobby' : game.results ? 'results' : game.exchanges ? 'exchange' : 'playing';
+  const motion = room.motion;
+  const phase = motion ? 'playing' : !game ? 'lobby' : game.results ? 'results' : game.exchanges ? 'exchange' : 'playing';
   return {
+    motion: motion && { kind: motion.kind, seat: motion.seat, clear: motion.clear, elapsed: Date.now() - motion.started },
     code: room.code, revision: room.revision, version: room.version, phase, you, host: room.host, settings: room.settings,
     setNumber: room.setNumber, gameNumber: room.gameNumber,
     seats: seats.flatMap(seat => {
@@ -93,13 +96,15 @@ function viewFor(room: Room, you: Seat): RoomView {
       }];
     }),
     hand: game?.hands[you] ?? [],
-    choice: game ? choiceFor(game, you) : null,
+    choice: game && !motion ? choiceFor(game, you) : null,
     field: game?.top ? { cards: game.top.cards, label: moveLabel(game.top), seat: game.lead } : null,
-    turn: phase === 'playing' && game ? game.pending?.actor ?? game.turn : null,
-    pending: game?.pending?.type ?? null,
+    plays: game?.plays ?? [],
+    turn: !motion && phase === 'playing' && game ? game.pending?.actor ?? game.turn : null,
+    pending: motion ? null : game?.pending?.type ?? null,
     revolution: game?.revolution ?? false, back: game?.back ?? false, direction: game?.direction ?? 1,
     suitLock: game?.suitLock ?? null, numberLock: game?.numberLock ?? false,
-    notices: game?.notices ?? [], results: game?.results ?? null,
+    notices: game?.notices ?? [],
+    results: motion ? null : game?.results ?? null,
   };
 }
 
@@ -109,6 +114,7 @@ export type TableOptions = {
   trustLoopbackProxy?: boolean;
   graceMs?: number;
   cpuMs?: number;
+  animate?: boolean;
   sweepMs?: number;
 };
 
@@ -116,7 +122,7 @@ export function createTables(http: HttpServer, options: TableOptions = {}) {
   const router = express.Router();
   const rooms = new Map<string, Room>();
   const graceMs = options.graceMs ?? 90_000;
-  const cpuMs = options.cpuMs ?? 460;
+  const cpuMs = options.cpuMs ?? 1350;
   const admission = new Map<string, { until: number; count: number }>();
   const connectionCounts = new Map<string, number>();
 
@@ -162,16 +168,17 @@ export function createTables(http: HttpServer, options: TableOptions = {}) {
     response.json({ code: room.code });
   }
 
-  function publish(room: Room, changed = true) {
+  function publish(room: Room, changed = true, delay = cpuMs) {
     if (changed) room.version++;
     for (const player of room.players) {
       if (player?.socket?.connected) player.socket.emit('view', viewFor(room, player.socket.data.seat));
     }
-    scheduleCpu(room);
+    scheduleCpu(room, delay);
   }
 
   function apply(room: Room, seat: Seat, command: Command['action']): Ack {
     const fail = (error: string): Ack => ({ ok: false, error });
+    if (room.motion) return fail('演出が終わるまでお待ちください。');
     if (command.type === 'settings' || command.type === 'start' || command.type === 'next' || command.type === 'newSet') {
       if (seat !== room.host) return fail('ホストだけが操作できます。');
       if (command.type === 'settings' && !room.game) {
@@ -201,13 +208,27 @@ export function createTables(http: HttpServer, options: TableOptions = {}) {
     }
     const game = applyGameAction(room.game, seat, command);
     if (!game) return fail('手番や選択を確認してください。');
+    const dealt = game.plays.length > room.game.plays.length;
+    const clear = game.pile !== room.game.pile;
+    if (options.animate !== false && (dealt || clear || command.type === 'pass')) {
+      const kind = dealt ? 'deal' : command.type === 'pass' ? 'pass' : 'clear';
+      const flight = dealt ? motionMs.deal : 0;
+      const hold = clear || game.results ? motionMs.read : kind === 'pass' ? motionMs.pass : 0;
+      // A single room timer gates commands, notifications and CPU scheduling on every device.
+      const timer = setTimeout(() => {
+        room.motion = undefined;
+        publish(room, true, clear ? 600 : Math.max(0, motionMs.read - hold));
+      }, flight + hold + (clear ? motionMs.sweep : 0));
+      timer.unref();
+      room.motion = { kind, seat, clear, started: Date.now(), timer };
+    }
     if (!game.exchanges) room.revision++;
     room.game = game;
     return { ok: true };
   }
 
-  function scheduleCpu(room: Room) {
-    if (room.cpuTimer) return;
+  function scheduleCpu(room: Room, delay = cpuMs) {
+    if (room.motion || room.cpuTimer) return;
     const game = room.game;
     if (!game || game.results) return;
     const eligible = (seat: Seat) => room.players[seat]?.cpu && (!game.exchanges || !game.exchanges[seat].selected);
@@ -221,7 +242,7 @@ export function createTables(http: HttpServer, options: TableOptions = {}) {
       }
       const action = automatedAction(game, actor);
       if (action && apply(room, actor, action).ok) publish(room);
-    }, cpuMs);
+    }, delay);
     room.cpuTimer.unref();
   }
 
@@ -250,6 +271,7 @@ export function createTables(http: HttpServer, options: TableOptions = {}) {
 
   function remove(room: Room) {
     rooms.delete(room.code);
+    if (room.motion) clearTimeout(room.motion.timer);
     if (room.cpuTimer) clearTimeout(room.cpuTimer);
     room.cpuTimer = null;
     for (const player of room.players) player?.socket?.disconnect();

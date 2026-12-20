@@ -1,48 +1,41 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useEffect, useRef, useState, type FormEvent, type ReactNode, type CSSProperties } from 'react';
 import { createRoot } from 'react-dom/client';
-import { cardLabel, cardRank, cardSuit, isJoker, rankLabel, suitMarks, type Card, type Rank } from '../game/cards.js';
-import { seats, titles, type Seat } from '../game/game.js';
+import { cardRank, rankLabel, suitMarks, type Card, type Rank } from '../game/cards.js';
+import { seats, titles, type PublicPlay, type Seat } from '../game/game.js';
 import { effectiveReverse, moveLabel } from '../game/moves.js';
 import { disabledRules, normalizeRules, presetNames, presetRules, ruleDetails, ruleKeys, type Preset, type Settings } from '../game/rules.js';
-import { roomPattern, setLength, type RoomAction, type RoomView } from '../protocol.js';
+import { motionMs, roomPattern, setLength, type RoomAction, type RoomView } from '../protocol.js';
 import { useRoom } from './connection.js';
+import { useTurnSound, type TurnSound } from './turn-sound.js';
+import { PlayingCard } from './PlayingCard.js';
+import { SeatPortrait } from './SeatPortrait.js';
 import './style.css';
+import './table.css';
 
 const phaseText = { lobby: 'ロビー', exchange: 'カード交換', playing: '対戦中', results: '対戦結果' };
 const effectText = { seven: '7渡し', ten: '10捨て', bomb: '12ボンバー', four: '4止め' };
-const playerStatus = { active: '', passed: 'パス', valid: '上がり', foul: '反則上がり', downfall: '都落ち' };
+const playerStatus = { active: '', passed: '', valid: '上がり', foul: '反則上がり', downfall: '都落ち' };
 type Send = (action: RoomAction) => Promise<void>;
 type Member = RoomView['seats'][number];
 
-function Header({ view, online, onRules }: { view?: RoomView; online: boolean; onRules: () => void }) {
-  return <header className="site-header">
+function Header({ view, online, onRules, sound }: { view?: RoomView; online: boolean; onRules: () => void; sound: TurnSound }) {
+  return <header className={view?.phase === 'playing' || view?.phase === 'exchange' ? 'site-header at-table' : 'site-header'}>
     <a className="brand" href="/" aria-label="大富豪卓 ホーム"><span className="brand-mark" aria-hidden="true">♠</span><span>大富豪卓</span></a>
     <div className="header-actions">
-      {view && <span className="connection"><i className={online ? 'dot online' : 'dot waiting'} />{online ? '接続中' : '再接続中'}</span>}
+      {view && <span className="connection"><i className={online ? 'dot online' : 'dot waiting'} /><span className="connection-label">{online ? '接続中' : '再接続中'}</span></span>}
+      {view && sound.available && <button className="quiet sound-toggle" type="button" data-sound-toggle
+        aria-label="手番の通知音" aria-pressed={sound.ready} onClick={sound.toggle}>
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          {sound.ready ? <><path d="M15 9a4 4 0 0 1 0 6" /><path d="M18 6a8 8 0 0 1 0 12" /></> : <path d="m16 10 5 5m0-5-5 5" />}
+        </svg><span>{sound.enabled && !sound.ready ? '音を有効化' : '通知音'}</span>
+      </button>}
       <button className="quiet rule-link" onClick={onRules}><span aria-hidden="true">?</span> ルール</button>
     </div>
   </header>;
 }
 
-function PlayingCard({ card, selected, onClick, disabled = false, decor = false }: {
-  card: Card; selected?: boolean; onClick?: () => void; disabled?: boolean; decor?: boolean;
-}) {
-  const joker = isJoker(card);
-  const suit = cardSuit(card);
-  const mark = suit ? suitMarks[suit] : '✦';
-  const label = joker ? 'JK' : rankLabel(cardRank(card));
-  const className = `card ${suit === 'H' || suit === 'D' ? 'red' : ''} ${joker ? 'joker' : ''}`;
-  const face = <>
-    <span className="card-corner"><b>{label}</b><span>{mark}</span></span>
-    <span className="card-center">{mark}</span>
-    <span className="card-corner card-corner-bottom"><b>{label}</b><span>{mark}</span></span>
-  </>;
-  return onClick
-    ? <button className={className} type="button" aria-pressed={!!selected} aria-label={cardLabel(card)} data-card={card} disabled={disabled} onClick={onClick}>{face}</button>
-    : <div className={className} aria-label={decor ? undefined : cardLabel(card)} role={decor ? undefined : 'img'}>{face}</div>;
-}
-
-function Welcome({ code, message }: { code: string | null; message?: string }) {
+function Welcome({ code, message, onEnter }: { code: string | null; message?: string; onEnter: (code: string) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const inFlight = useRef(false);
@@ -59,7 +52,7 @@ function Welcome({ code, message }: { code: string | null; message?: string }) {
       });
       const result: { code?: string; error?: string } = await response.json();
       if (!response.ok || !result.code || !roomPattern.test(result.code)) throw new Error(result.error ?? '部屋に接続できませんでした。');
-      window.location.assign(`/room/${result.code}`);
+      onEnter(result.code);
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : '接続を確認してください。');
       inFlight.current = false;
@@ -203,13 +196,83 @@ function Lobby({ view, online, busy, send }: { view: RoomView; online: boolean; 
   </main>;
 }
 
-function Opponent({ player, acting }: { player: Member; acting: boolean }) {
-  return <div className={`opponent ${acting ? 'acting' : ''}`} data-seat={player.seat}>
-    <div className="opponent-name"><span className="mini-suit" aria-hidden="true">{Object.values(suitMarks)[player.seat]}</span><strong>{player.name}</strong></div>
-    <span className="opponent-count"><span className="mini-cards" aria-hidden="true" />{player.count}枚</span>
-    <small>{player.deadline ? '再接続待ち' :
-      [playerStatus[player.status] || (player.previousRank ? titles[player.previousRank - 1] : ''), player.cpu ? 'CPU' : '']
-        .filter(Boolean).join(' · ') || (acting ? '手番' : ' ')}</small>
+function Opponent({ player, acting, position, passing }: { passing: boolean; player: Member; acting: boolean; position: string }) {
+  const status = player.deadline ? '再接続待ち' : player.exchangeReady ? '交換済み' :
+    playerStatus[player.status] || (player.previousRank ? titles[player.previousRank - 1] : '');
+  const half = (player.count - 1) / 2;
+  return <div className={`opponent ${position}${acting ? ' acting' : ''}`} data-seat={player.seat} aria-current={acting || undefined}>
+    <div className="back-fan" aria-hidden="true">
+      {Array.from({ length: player.count }, (_, index) => {
+        // Fan out from the centre and keep very large hands inside their seat.
+        const offset = (index - half) * 6 / Math.max(half, 6);
+        return <span className="card-back" key={index} style={{
+          transform: `translate(${offset * 26}%, ${-offset * offset * .45}%) rotate(${-offset * 3}deg)`,
+        }} />;
+      })}
+    </div>
+    <div className="nameplate">
+      <SeatPortrait seat={player.seat} />
+      <div className="player-name"><strong title={player.name}>{player.name}</strong>
+        <span className="opponent-count">{player.count}枚</span>
+      </div>
+      {passing && <Pass />}
+      {acting && <span className="turn-pointer" aria-label="手番" />}
+      {status && <small>{status}</small>}
+      {player.cpu && player.name !== `CPU ${player.seat + 1}` && <small>CPU</small>}
+    </div>
+  </div>;
+}
+
+function Pass() {
+  return <span className="pass-bubble" role="status">パス</span>;
+}
+
+function Bundle({ play, depth, arriving }: { play: PublicPlay; depth: number; arriving?: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = ref.current!;
+    if (arriving === undefined || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const match = node.closest('.match')!;
+    const source = match.querySelector(`.opponent[data-seat="${play.seat}"] .back-fan`) ?? match.querySelector('.hand-cards')!;
+    const start = source.getBoundingClientRect();
+    const end = node.getBoundingClientRect();
+    const dx = start.x + start.width / 2 - end.x - end.width / 2;
+    const dy = start.y + start.height / 2 - end.y - end.height / 2;
+    const animation = node.animate([
+      { transform: `translate(${dx}px, ${dy}px) rotate(${dx < 0 ? -18 : 18}deg) scale(.56)` },
+      { transform: 'translate(0, 0) scale(1)' },
+    ], { duration: motionMs.deal - 30, delay: -arriving, easing: 'cubic-bezier(.2,.65,.35,1)' });
+    return () => animation.cancel();
+  }, [arriving, play.seat]);
+  const count = play.cards.length;
+  const columns = count > 6 ? Math.ceil(count / 2) : count;
+  return <div ref={ref} className="bundle" data-source={play.seat} data-depth={depth} aria-hidden={depth > 0}>
+    <div className={`field-cards${count > 2 ? ' spread' : ''}${count > 6 ? ' two-rows' : ''}`}
+      style={{ '--columns': columns } as CSSProperties}>
+      {play.cards.map(card => <PlayingCard key={card} card={card} />)}
+    </div>
+  </div>;
+}
+
+function Field({ view }: { view: RoomView }) {
+  const { motion, plays } = view;
+  const last = plays.at(-1);
+  const pile = view.field || motion?.clear ? plays.slice(-4).filter(play => play.pile === last?.pile) : [];
+  const sweepDelay = motion?.clear ? motionMs.read + (motion.kind === 'deal' ? motionMs.deal : 0) - motion.elapsed : 0;
+  return <div className="table-center" aria-live="polite">
+    <div className="crest" aria-hidden="true" />
+    {last && pile.length > 0 && <>
+      <div className={motion?.clear ? 'field sweeping' : 'field'} style={{
+        animationDelay: sweepDelay + 'ms', animationDuration: motionMs.sweep + 'ms',
+      }}>
+        {pile.map((play, index) => <Bundle key={plays.length - pile.length + index} play={play}
+          depth={pile.length - index - 1} arriving={play === last && motion?.kind === 'deal' ? motion.elapsed : undefined} />)}
+      </div>
+      <div className="field-label">
+        {motion?.clear ? <strong>{view.notices.at(-1) === '8切り' ? '8切り' : '場流し'}</strong> :
+          <><strong>{view.seats.find(p => p.seat === last.seat)?.name}</strong><span>{last.label}</span></>}
+      </div>
+    </>}
   </div>;
 }
 
@@ -226,11 +289,14 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
   const disabled = !online || busy;
   const mine = view.seats.find(player => player.seat === view.you)!;
   const current = view.seats.find(player => player.seat === view.turn);
+  const yourTurn = view.turn === view.you;
+  const { motion } = view;
+  const passing = motion?.kind === 'pass' ? motion.seat : null;
   const seconds = useCountdown(view.seats.some(player => !!player.deadline));
   const valid = choice?.type === 'turn' ? choice.moves.filter(move => move.cards.length === cards.length && move.cards.every(card => cards.includes(card))) : [];
   const move = valid.find(item => item.id === selectedMove) ?? (valid.length === 1 ? valid[0] : undefined);
   const pickCards = choice && 'cards' in choice ? choice : null;
-  const handLimit = pickCards?.count ?? 13;
+  const handLimit = pickCards?.count ?? view.hand.length;
   const lowerRanks = pickCards?.type === 'exchange' && pickCards.lower
     ? pickCards.cards.map(cardRank).sort((a, b) => b - a).slice(0, handLimit) : null;
   const exchangeMatches = !lowerRanks || cards.map(cardRank).sort((a, b) => b - a).every((rank, index) => rank === lowerRanks[index]);
@@ -241,8 +307,9 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
     view.revolution && '革命', view.back && '11バック', view.suitLock && `縛り ${view.suitLock.map(suit => suitMarks[suit]).join('')}`,
     view.numberLock && '数字縛り', view.direction === -1 && '逆回り',
   ].filter(Boolean);
-  const headline = view.phase === 'exchange' ? 'カード交換' : choice?.type === 'turn' ? 'あなたの番です' :
-    view.pending ? `${effectText[view.pending]} · ${current?.name ?? ''}` : `${current?.name ?? ''}の番`;
+  const headline = view.phase === 'exchange' ? '交換するカードを確認' : choice?.type === 'turn' ? 'あなたの番です' :
+    view.pending ? `${effectText[view.pending]} · ${yourTurn ? 'あなた' : current?.name ?? ''}` :
+    `${current?.name ?? ''} の番です`;
 
   function toggle(card: Card) {
     const next = cards.includes(card) ? cards.filter(item => item !== card) :
@@ -250,26 +317,36 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
     setSelection({ key, cards: next, move: '' });
   }
 
-  return <main className="page match">
-    <div className="match-heading"><div><div className="eyebrow">セット {view.setNumber} <span>／</span> 第 {view.gameNumber} ゲーム</div>
-      <h1>{phaseText[view.phase]}</h1></div><span className="pill">{presetNames[view.settings.preset]}</span></div>
+  const message = motion ? '' : !choice ? (mine.exchangeReady ? '交換を確定済み' : playerStatus[mine.status] || '相手の操作を待っています') :
+    !cards.length ? (choice.type === 'turn' && !choice.moves.length ? '出せる札がありません' : 'カードをタップして選択') :
+    choice.type === 'turn' && !valid.length ? `${cards.length}枚選択 · この組み合わせは出せません` :
+    cards.length === handLimit && !exchangeMatches ? '最も強い札を含めてください' : `${cards.length}枚選択`;
+
+  return <main className={`match${yourTurn ? ' your-turn' : ''}`}>
     {view.seats.filter(player => player.deadline).map(player =>
       <Notice key={player.seat}>{player.name} の再接続を待っています。残り {seconds(player.deadline!)} 秒</Notice>)}
     <section className="felt-table" aria-label="対戦の場" data-turn={view.turn ?? ''}>
-      <div className="opponents">{participants.map(player => <Opponent key={player.seat} player={player} acting={view.turn === player.seat} />)}</div>
-      <div className="table-center">
-        <div className="turn-status" data-testid="turn-status" aria-live="polite"><i className={view.turn === view.you ? 'dot online' : 'dot'} />{headline}</div>
-        {view.field ? <div className="field">
-          <div className="field-cards">{view.field.cards.map(card => <PlayingCard key={card} card={card} />)}</div>
-          <small>{view.field.label} ・ {view.seats.find(player => player.seat === view.field?.seat)?.name}</small>
-        </div> : <div className="field-empty"><span aria-hidden="true">♠</span>{view.phase === 'exchange' ? '全員の交換確定を待っています' : '場にカードはありません'}</div>}
+      <div className="match-heading">
+        <h1 aria-label={`${phaseText[view.phase]} セット ${view.setNumber} 第 ${view.gameNumber} ゲーム`}>
+          <span>セット {view.setNumber}</span>第 {view.gameNumber} ゲーム
+        </h1>
+        <span>{presetNames[view.settings.preset]}</span>
       </div>
-      <div className="game-rules"><span>{reversed ? '強さ 逆順' : '強さ 通常順'}</span>{rules.map(rule => <span key={String(rule)}>{rule}</span>)}</div>
+      {participants.map((player, index) => <Opponent key={player.seat} player={player} acting={(motion?.seat ?? view.turn) === player.seat} passing={passing === player.seat}
+        position={['left', 'across', 'right'][index]} />)}
+      <Field view={view} />
+      {!motion && <div className="turn-status" data-testid="turn-status" aria-live="polite"><span>{headline}</span></div>}
     </section>
-    <div className="action-log" aria-live="polite">{view.notices.join('  ·  ')}</div>
-    <section className="hand-panel" aria-label="あなたの手札">
-      <div className="hand-heading"><h2>あなたの手札 <span>{view.hand.length}枚</span></h2>
-        <span>{mine.previousRank ? titles[mine.previousRank - 1] : mine.name}</span></div>
+    <section className="hand-panel" aria-label="あなたの手札" data-seat={view.you}>
+      <div className="hand-heading">
+        <div className="self" aria-current={yourTurn || undefined}><SeatPortrait seat={view.you} />
+          {passing === view.you && <Pass />}
+          <h2><strong title={mine.name}>{mine.name}</strong><span>あなた</span></h2>
+          <span>{view.hand.length}枚</span>
+          {mine.previousRank && <small>{titles[mine.previousRank - 1]}</small>}
+        </div>
+        <div className="game-rules"><span>{reversed ? '強さ 逆順' : '強さ 通常順'}</span>{rules.map(rule => <span key={String(rule)}>{rule}</span>)}</div>
+      </div>
       {(pickCards || choice?.type === 'bomb') && <div className="choice-heading" role="status">
         {choice?.type === 'bomb' ? `12ボンバー · 捨てさせる数字を選んでください（あと${choice.count}回）` :
           pickCards?.type === 'exchange' ? `${targetName} に渡す札を ${pickCards.count} 枚選んでください。${pickCards.lower ? ' 強い札から選びます。' : ''}` :
@@ -288,18 +365,14 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
       {choice?.type === 'bomb' ? <div className="bomb-choices">{choice.ranks.map((rank: Rank) =>
         <button key={rank} className="secondary" disabled={disabled} onClick={() => void send({ type: 'bomb', rank })}>{rankLabel(rank)}</button>)}</div> :
         <div className="hand-actions">
-          <span className="selection-message">
-            {cards.length ? `${cards.length}枚選択${choice?.type === 'turn' && !valid.length ? ' · この組み合わせは出せません' :
-              cards.length === handLimit && !exchangeMatches ? ' · 最も強い札を含めてください' : ''}` :
-              view.phase === 'exchange' && mine.exchangeReady ? '交換を確定済み' : choice ? 'カードをタップして選択' : playerStatus[mine.status] || '相手の操作を待っています'}
-          </span>
+          <span className="selection-message" role="status">{message}</span>
           {(!choice || choice.type === 'turn' || pickCards?.type === 'four') && <button className="secondary" disabled={disabled || !(choice?.type === 'turn' && choice.canPass || pickCards?.type === 'four')}
-            onClick={() => void send({ type: pickCards?.type === 'four' ? 'skipFour' : 'pass' })}>{pickCards?.type === 'four' ? '見送る' : 'パス'}</button>}
+            onClick={() => void send({ type: pickCards?.type === 'four' ? 'skipFour' : 'pass' })}><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="m3 5 5 5-5 5m7-10 5 5-5 5"/></svg>{pickCards?.type === 'four' ? '見送る' : 'パス'}</button>}
           <button className="primary" disabled={disabled || (pickCards ? cards.length !== pickCards.count || !exchangeMatches : !move)}
             onClick={() => {
               if (pickCards) void send({ type: 'cards', cards });
               else if (move) void send({ type: 'play', move: move.id });
-            }}>{pickCards ? pickCards.type === 'four' ? '4を出す' : '確定する' : '出す'} <span aria-hidden="true">→</span></button>
+            }}><svg aria-hidden="true" width="19" height="19" viewBox="0 0 22 22" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d="M4 18h14M11 14V3m-6 6 6-6 6 6"/></svg>{pickCards ? pickCards.type === 'four' ? '4を出す' : '確定する' : '出す'}</button>
         </div>}
     </section>
   </main>;
@@ -325,28 +398,55 @@ function Results({ view, busy, send }: { view: RoomView; busy: boolean; send: Se
   </main>;
 }
 
-function App() {
-  const route = window.location.pathname.match(/^\/room\/([^/]+)\/?$/);
+function RoomPage({ path, onEnter, sound }: { path: string; onEnter: (code: string) => void; sound: TurnSound }) {
+  const route = path.match(/^\/room\/([^/]+)\/?$/);
   const code = route && roomPattern.test(route[1]) ? route[1] : null;
   const { view, status, sending, error, send } = useRoom(code);
   const [rules, setRules] = useState(false);
   const online = status === 'connected';
+  const latestSound = useRef<string | null>(null);
+  const cue = online && view?.phase === 'playing' && view.turn === view.you && view.choice
+    ? `${view.code}/${view.revision}` : null;
+  const { enabled, ready, play } = sound;
+  useEffect(() => {
+    if (!cue || cue === latestSound.current) return;
+    if (!enabled || (ready && play())) latestSound.current = cue;
+  }, [cue, enabled, ready, play]);
   let content;
   if (view) {
     content = view.phase === 'lobby' ? <Lobby view={view} online={online} busy={sending} send={send} /> :
       view.phase === 'results' ? <Results view={view} busy={!online || sending} send={send} /> :
       <GameTable view={view} online={online} busy={sending} send={send} />;
-  } else if (!route || status === 'join') content = <Welcome code={code} />;
-  else if (!code || status === 'missing' || status === 'expired') content = <Welcome code={null}
+  } else if (!route || status === 'join') content = <Welcome code={code} onEnter={onEnter} />;
+  else if (!code || status === 'missing' || status === 'expired') content = <Welcome code={null} onEnter={onEnter}
     message={status === 'expired' ? '席の接続が終了しました。ロビーに空席があれば、招待リンクを開き直して参加できます。' : '部屋が見つかりません。招待リンクを確認してください。'} />;
   else content = <main className="page"><Notice>{status === 'reconnecting' ? 'サーバーへ再接続しています…' : '部屋に接続しています…'}</Notice></main>;
   return <>
-    <Header view={view} online={online} onRules={() => setRules(true)} />
+    <Header view={view} online={online} onRules={() => setRules(true)} sound={sound} />
     {view && !online && <div className="page banner"><Notice>通信が切れました。席を復元しています…</Notice></div>}
     {error && <div className="page banner"><p className="error" role="alert">{error}</p></div>}
     {content}
     <RuleModal open={rules} close={() => setRules(false)} />
   </>;
+}
+
+function App() {
+  const sound = useTurnSound();
+  const [location, setLocation] = useState(() => ({ path: window.location.pathname, key: 0 }));
+
+  useEffect(() => {
+    const update = () => setLocation(current => ({ path: window.location.pathname, key: current.key + 1 }));
+    window.addEventListener('popstate', update);
+    return () => window.removeEventListener('popstate', update);
+  }, []);
+
+  function enter(code: string) {
+    const path = `/room/${code}`;
+    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+    setLocation(current => ({ path, key: current.key + 1 }));
+  }
+
+  return <RoomPage key={location.key} path={location.path} onEnter={enter} sound={sound} />;
 }
 
 createRoot(document.getElementById('root')!).render(<App />);

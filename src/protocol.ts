@@ -1,5 +1,5 @@
 import type { Card, Suit } from './game/cards.js';
-import type { Choice, GameAction, Placement, Seat } from './game/game.js';
+import type { Choice, GameAction, Placement, PublicPlay, Seat } from './game/game.js';
 import type { Settings } from './game/rules.js';
 
 export const roomPattern = /^[a-f0-9]{16}$/;
@@ -9,7 +9,10 @@ export type RoomAction = GameAction |
   { type: 'start' } | { type: 'next' } | { type: 'newSet' };
 export type Command = { id: string; revision: number; action: RoomAction };
 export type Ack = { ok: true } | { ok: false; error: string };
+export const motionMs = { deal: 400, read: 2000, sweep: 440, pass: 1200 } as const;
+export type TableMotion = { kind: 'deal' | 'pass' | 'clear'; seat: Seat; clear: boolean; elapsed: number };
 export type RoomView = {
+  motion?: TableMotion;
   code: string;
   revision: number;
   version: number;
@@ -33,6 +36,7 @@ export type RoomView = {
   hand: Card[];
   choice: Choice | null;
   field: { cards: Card[]; label: string; seat: Seat } | null;
+  plays: PublicPlay[];
   turn: Seat | null;
   pending: 'seven' | 'ten' | 'bomb' | 'four' | null;
   revolution: boolean;

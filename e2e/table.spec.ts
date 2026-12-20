@@ -3,13 +3,14 @@ import { cardRank, type Card } from '../src/game/cards.js';
 import type { Ack, Command, RoomView } from '../src/protocol.js';
 
 declare global {
-  interface Window { tableTestSocket?: WebSocket }
+  interface Window { tableTestSocket?: WebSocket; turnNotes?: number }
 }
 
 const lastView = new WeakMap<Page, RoomView>();
+const viewTime = new WeakMap<Page, number>();
 
-async function openPage(context: BrowserContext) {
-  const page = await context.newPage();
+async function openPage(context: BrowserContext, existingPage?: Page) {
+  const page = existingPage ?? await context.newPage();
   await page.addInitScript(() => {
     const NativeWebSocket = window.WebSocket;
     window.WebSocket = class extends NativeWebSocket {
@@ -23,7 +24,10 @@ async function openPage(context: BrowserContext) {
     for (const packet of raw.split('\x1e')) {
       if (!packet.startsWith('42[')) continue;
       const [event, view] = JSON.parse(packet.slice(2)) as [string, RoomView];
-      if (event === 'view') lastView.set(page, view);
+      if (event === 'view') {
+        if (lastView.get(page)?.revision !== view.revision) viewTime.set(page, Date.now());
+        lastView.set(page, view);
+      }
     }
   }
   page.on('websocket', socket => {
@@ -43,7 +47,7 @@ async function openPage(context: BrowserContext) {
 async function waitView(page: Page, predicate: (view: RoomView) => boolean) {
   await expect.poll(() => {
     const view = lastView.get(page);
-    return !!view && predicate(view);
+    return !!view && !view.motion && predicate(view);
   }, { intervals: [15, 40, 80, 160], timeout: 6000 }).toBe(true);
   return lastView.get(page)!;
 }
@@ -77,9 +81,11 @@ async function tapCards(page: Page, cards: Card[]) {
 }
 
 test('招待した4人で対戦、公開情報と権限、特殊効果中の再接続、階級交換、次のゲーム', async ({ browser, baseURL }, testInfo) => {
+  // This scenario plays every turn on four traced mobile browsers, including special actions.
+  test.setTimeout(330_000);
   const contexts = await Promise.all(Array.from({ length: 4 }, () =>
     browser.newContext({ ...testInfo.project.use, baseURL })));
-  const pages = await Promise.all(contexts.map(openPage));
+  const pages = await Promise.all(contexts.map(context => openPage(context)));
   const [host] = pages;
   await host.goto('/');
   await host.screenshot({ path: testInfo.outputPath('welcome.png') });
@@ -127,6 +133,7 @@ test('招待した4人で対戦、公開情報と権限、特殊効果中の再�
     expect(view).not.toHaveProperty('hands');
     expect(view).not.toHaveProperty('blind');
     expect(view).not.toHaveProperty('archive');
+    expect(view.plays).toEqual([]);
     if (index !== 0) expect(view.choice).toBeNull();
     for (const other of first.filter(item => item.you !== view.you)) {
       for (const card of other.hand) expect(packet).not.toContain(`"${card}"`);
@@ -226,15 +233,147 @@ test('招待した4人で対戦、公開情報と権限、特殊効果中の再�
   await Promise.all(contexts.map(context => context.close()));
 });
 
-test('1人で作成し、空席3つをCPUで埋めて進行する', async ({ page }) => {
+test('CPU3人の連続した出札・パスと通知音', async ({ page }, testInfo) => {
+  await openPage(page.context(), page);
+  await page.addInitScript(() => {
+    window.turnNotes = 0;
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...args) {
+      window.turnNotes = (window.turnNotes ?? 0) + 1;
+      start.apply(this, args);
+    };
+  });
   await page.goto('/');
   await page.getByLabel('ニックネーム').fill('ひとり');
   await page.getByRole('button', { name: '部屋を作る' }).tap();
+  // Prevent an early eight cut from changing the order of the three CPUs.
+  await page.getByRole('button', { name: 'カスタム' }).tap();
+  await page.getByRole('switch', { name: '8切り' }).tap();
   await page.getByRole('button', { name: 'CPU 3人を入れて開始' }).tap();
+  const starting = await waitView(page, view => view.phase === 'playing');
   await expect(page.locator('.opponent')).toHaveCount(3);
   await expect(page.getByText('あなたの番です', { exact: true })).toBeVisible();
-  await page.locator('.hand-cards button').first().tap();
+  await expect.poll(() => page.evaluate(() => window.turnNotes)).toBe(2);
+  const sound = page.getByRole('button', { name: '手番の通知音' });
+  await expect(sound).toHaveAttribute('aria-pressed', 'true');
+  await sound.tap();
+  await expect(sound).toHaveAttribute('aria-pressed', 'false');
+  const card = page.locator('.hand-cards button:not([data-card$="8"])').first();
+  expect((await card.boundingBox())?.width).toBeGreaterThanOrEqual(48);
+  const name = await card.getAttribute('aria-label');
+  await card.tap();
+  await expect(card).toHaveAttribute('aria-pressed', 'true');
+  await page.screenshot({ path: testInfo.outputPath('selected-hand.png'), fullPage: true });
   await page.getByRole('button', { name: '出す', exact: true }).tap();
+  const played = await waitView(page, view => view.revision === starting.revision + 1);
+  const playedAt = viewTime.get(page)!;
+  expect(played.turn).toBe(1);
   await expect(page.locator('.hand-heading')).toContainText('12枚');
+  await expect(page.locator('.field-cards [role=img]')).toHaveAttribute('aria-label', name!);
+  await expect(page.getByRole('button', { name: '出札履歴' })).toHaveCount(0);
+  let previousAt = playedAt;
+  let flight = 400;
+  for (const seat of [1, 2, 3]) {
+    const next = await waitView(page, v => v.revision === played.revision + seat);
+    const at = viewTime.get(page)!;
+    expect(at - previousAt).toBeGreaterThanOrEqual(flight + 1750);
+    previousAt = at;
+    flight = next.field?.seat === seat ? 400 : 0;
+    if (flight) {
+      await expect(page.locator('.bundle[data-depth="0"]')).toHaveAttribute('data-source', String(seat));
+      await expect(page.locator('.bundle[data-depth="1"]')).toHaveCount(1);
+    }
+    await page.screenshot({ path: testInfo.outputPath(`cpu-${seat}.png`), scale: 'css' });
+  }
+  await page.waitForFunction(() => document.querySelector('[data-testid="turn-status"]')?.textContent?.includes('あなたの番です'), undefined, { timeout: 18_000 });
+  expect(await page.evaluate(() => window.turnNotes)).toBe(2);
   await checkMobileWidth(page);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await checkMobileWidth(page);
+});
+
+test('縦画面で4方向に座り、13枚から選択して出札し、全員のパスで場を流す', async ({ browser, baseURL }, testInfo) => {
+  const sizes = [[390, 844], [320, 640], [360, 740], [412, 915]];
+  const contexts = await Promise.all(sizes.map(([width, height]) =>
+    browser.newContext({ ...testInfo.project.use, baseURL, viewport: { width, height } })));
+  try {
+    const pages = await Promise.all(contexts.map(context => openPage(context)));
+    const [host] = pages;
+    const names = ['あき', 'はる', 'そら', 'なつ'];
+    for (const [seat, page] of pages.entries()) {
+      await page.goto(seat ? await host.getByLabel('招待リンク').inputValue() : '/');
+      await page.getByLabel('ニックネーム').fill(names[seat]);
+      await page.getByRole('button', { name: seat ? '入室する' : '部屋を作る' }).tap();
+      await expect(page.getByRole('heading', { name: '対戦ロビー' })).toBeVisible();
+    }
+    await host.getByRole('button', { name: '対戦を開始' }).tap();
+    for (const [seat, page] of pages.entries()) {
+      await expect(page.locator('.hand-cards button')).toHaveCount(13);
+      await checkMobileWidth(page);
+      await expect(page.locator('.hand-actions .primary')).toBeInViewport({ ratio: 1 });
+      const center = (await page.locator('.table-center').boundingBox())!;
+      for (const [i, side] of ['left', 'across', 'right'].entries()) {
+        const opponent = page.locator('.opponent.' + side);
+        await expect(opponent.locator('strong')).toHaveText(names[(seat + i + 1) % 4]);
+        await expect(opponent.locator('.card-back')).toHaveCount(13);
+        await expect(opponent.locator('.card-face')).toHaveCount(0);
+        const box = (await opponent.locator('.nameplate').boundingBox())!;
+        if (side === 'left') expect(box.x + box.width).toBeLessThan(center.x);
+        if (side === 'right') expect(box.x).toBeGreaterThan(center.x + center.width);
+        if (side === 'across') expect(box.y + box.height).toBeLessThan(center.y);
+      }
+      const hand = page.locator('.hand-cards');
+      expect((await hand.boundingBox())!.y).toBeGreaterThan(center.y + center.height);
+      expect(await hand.locator('button').evaluateAll(cards => cards.every(card => {
+        const r = card.getBoundingClientRect();
+        return r.width >= 42 && r.height >= 60 && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === card;
+      }))).toBe(true);
+    }
+    const view = await waitView(host, v => v.phase === 'playing');
+    const play = host.getByRole('button', { name: '出す', exact: true });
+    const hand = host.locator('.hand-cards button');
+    for (const index of [0, 6, 7, 12]) {
+      const card = hand.nth(index);
+      const y = (await card.boundingBox())!.y;
+      await card.tap();
+      await expect(card).toHaveAttribute('aria-pressed', 'true');
+      await expect.poll(async () => (await card.boundingBox())!.y).toBeLessThan(y - 5);
+      await expect(host.locator('.hand-cards [aria-pressed=true]')).toHaveCount(1);
+      await card.tap();
+      await expect(play).toBeDisabled();
+    }
+    const chosen = view.hand.find(card => cardRank(card) !== 8)!;
+    const card = host.locator(`[data-card="${chosen}"]`);
+    const label = await card.getAttribute('aria-label');
+    await card.tap();
+    await expect(play).toBeEnabled();
+    await expect(host.locator('.field-cards')).toHaveCount(0);
+    await host.screenshot({ path: testInfo.outputPath('hand.png'), scale: 'css' });
+    await play.tap();
+    await waitView(host, v => v.revision > view.revision);
+    for (const [seat, page] of pages.entries()) {
+      await expect(page.locator('.field-cards [role=img]')).toHaveAttribute('aria-label', label!);
+      await expect(page.locator('.field-label strong')).toHaveText(names[0]);
+      const face = (await page.locator('.field-cards .card').boundingBox())!;
+      expect(Math.abs(face.x + face.width / 2 - sizes[seat][0] / 2)).toBeLessThan(1);
+      if (seat) await expect(page.locator('.opponent[data-seat="0"] .card-back')).toHaveCount(12);
+    }
+    await pages[1].screenshot({ path: testInfo.outputPath('small.png'), scale: 'css' });
+    for (const seat of [1, 2, 3]) {
+      await expect(pages[seat].getByTestId('turn-status')).toHaveText('あなたの番です');
+      await pages[seat].getByRole('button', { name: 'パス', exact: true }).tap();
+      await Promise.all(pages.map(page => expect(page.locator(`[data-seat="${seat}"] .pass-bubble`)).toHaveText('パス')));
+      if (seat === 1) await pages[2].screenshot({ path: testInfo.outputPath('pass.png'), scale: 'css' });
+    }
+    await expect(host.locator('.sweeping .field-cards')).toBeVisible();
+    await expect(host.locator('.field-label')).toContainText('場流し');
+    await expect(play).toBeDisabled();
+    await expect(host.locator('.field-cards')).toHaveCount(0);
+    await expect(host.getByTestId('turn-status')).toHaveText('あなたの番です');
+    await host.reload();
+    await expect(host.getByTestId('turn-status')).toHaveText('あなたの番です');
+    await expect(host.locator('.pass-bubble, .field-cards')).toHaveCount(0);
+  } finally {
+    await Promise.all(contexts.map(context => context.close()));
+  }
 });

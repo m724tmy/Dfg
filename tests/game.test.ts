@@ -119,6 +119,38 @@ describe('基本対戦', () => {
   });
 });
 
+describe('出札履歴', () => {
+  it('場が流れても出札順を保ち、非公開の10捨てを載せない', () => {
+    let game = fixture([['S3', 'S6', 'S10', 'S15'], ['H4', 'H6'], ['D7'], ['C7']], { tenDiscard: true });
+    game = play(game, 0, ['S3']);
+    game = play(game, 1, ['H4']);
+    for (const seat of [2, 3, 0] as const) game = apply(game, seat, { type: 'pass' });
+    expect(game.top).toBeNull();
+    game = play(game, 1, ['H6']);
+    game = apply(game, 2, { type: 'pass' });
+    game = apply(game, 3, { type: 'pass' });
+    game = play(game, 0, ['S10']);
+    game = apply(game, 0, { type: 'cards', cards: ['S15'] });
+    expect(game.plays.map(({ pile, seat, cards }) => ({ pile, seat, cards }))).toEqual([
+      { pile: 1, seat: 0, cards: ['S3'] }, { pile: 1, seat: 1, cards: ['H4'] },
+      { pile: 2, seat: 1, cards: ['H6'] }, { pile: 2, seat: 0, cards: ['S10'] },
+    ]);
+    expect(game.archive).toContain('S15');
+    expectConservation(game);
+  });
+
+  it('8切りに応じた4止めを同じ場の最後の出札として記録する', () => {
+    let game = fixture([['S8', 'S6'], ['H4', 'H6'], ['D7'], ['C7']], { fourStop: true });
+    game = play(game, 0, ['S8']);
+    game = apply(game, 1, { type: 'cards', cards: ['H4'] });
+    expect(game.top).toBeNull();
+    expect(game.plays.map(item => [item.pile, item.cards])).toEqual([[1, ['S8']], [1, ['H4']]]);
+    expect(game.plays.at(-1)?.label).toBe('4止め');
+    expect(game.turn).toBe(1);
+    expectConservation(game);
+  });
+});
+
 describe('連盟ルール', () => {
   it.each([false, true])('革命と革命返し %s', revolution => {
     const hands: Card[][] = [['S9', 'H9', 'D9', 'C9', 'S14'], ['S6', 'H6', 'D6', 'C6', 'H14'], ['S4'], ['D4']];

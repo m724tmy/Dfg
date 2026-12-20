@@ -16,7 +16,7 @@ type Player = { socket: Client; view?: RoomView };
 async function harness(options: TableOptions = {}) {
   const app = express();
   const http = createServer(app);
-  const tables = createTables(http, options);
+  const tables = createTables(http, { animate: false, ...options });
   app.use(tables.router);
   http.listen(0, '127.0.0.1');
   await once(http, 'listening');

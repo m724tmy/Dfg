@@ -1,11 +1,12 @@
 import { cardRank, deckOf, isJoker, rankLabel, ranks, shuffle, sortCards, type Card, type Rank, type Suit } from './cards.js';
-import { availableMoves, effectiveReverse, moveStrength, nextRank, suitPattern, type Move } from './moves.js';
+import { availableMoves, effectiveReverse, moveLabel, moveStrength, nextRank, suitPattern, type Move } from './moves.js';
 import type { Rules } from './rules.js';
 
 export const seats = [0, 1, 2, 3] as const;
 export type Seat = typeof seats[number];
 export const titles = ['大富豪', '富豪', '貧民', '大貧民'];
 export type Placement = { seat: Seat; rank: number; reason: 'valid' | 'last' | 'foul' | 'downfall' };
+export type PublicPlay = { pile: number; seat: Seat; cards: Card[]; label: string };
 type Exchange = { count: number; lower: boolean; target: Seat; selected?: Card[] };
 type Pending =
   | { type: 'seven'; actor: Seat; count: number; target: Seat }
@@ -19,6 +20,8 @@ export type Game = {
   blind: Card[];
   table: Card[];
   archive: Card[];
+  plays: PublicPlay[];
+  pile: number;
   top: Move | null;
   lead: Seat;
   turn: Seat;
@@ -65,7 +68,7 @@ export function createGame(rules: Rules, previous: Placement[], randomIndex: (ex
     return { count: position === 0 || position === 3 ? 2 : 1, lower: position >= 2, target: places[3 - position].seat };
   }) : null;
   return {
-    rules: { ...rules }, hands, blind, table: [], archive: [], top: null, lead: dealer, turn: dealer, passed: [],
+    rules: { ...rules }, hands, blind, table: [], archive: [], plays: [], pile: 1, top: null, lead: dealer, turn: dealer, passed: [],
     revolution: false, back: false, direction: 1, suitLock: null, numberLock: false, previous: [...previous],
     finished: [], fouls: [], fallen: null, results: null, exchanges, pending: null, notices: [],
   };
@@ -90,6 +93,7 @@ function note(game: Game, message: string) {
 function clearField(game: Game, lead: Seat) {
   game.archive.push(...game.table);
   game.table = [];
+  game.pile++;
   game.top = null;
   game.passed = [];
   game.suitLock = null;
@@ -146,6 +150,12 @@ function takeCards(game: Game, seat: Seat, cards: Card[]) {
   game.hands[seat] = game.hands[seat].filter(card => !cards.includes(card));
 }
 
+function playToTable(game: Game, seat: Seat, cards: Card[], label: string) {
+  takeCards(game, seat, cards);
+  game.table.push(...cards);
+  game.plays.push({ pile: game.pile, seat, cards: [...cards], label });
+}
+
 function updateLocks(game: Game, move: Move, reversed: boolean) {
   const previous = game.top;
   if (!previous) return;
@@ -178,9 +188,8 @@ function play(game: Game, seat: Seat, move: Move) {
   const foul = isFoul(game, move);
   const natural = (rank: Rank) => move.kind === 'group' ? move.cards.filter(card => cardRank(card) === rank).length : 0;
   updateLocks(game, move, reversed);
-  takeCards(game, seat, move.cards);
+  playToTable(game, seat, move.cards, moveLabel(move));
   game.top = move;
-  game.table.push(...move.cards);
   game.lead = seat;
   if (game.rules.throughPass) game.passed = [];
   if (game.rules.revolution && move.cards.length >= 4 && (move.kind === 'group' || game.rules.stairRevolution)) {
@@ -294,8 +303,7 @@ function resolvePending(game: Game, seat: Seat, action: GameAction) {
   game.pending = null;
   if (pending.type === 'four') {
     if (action.type === 'cards') {
-      takeCards(game, seat, action.cards);
-      game.table.push(...action.cards);
+      playToTable(game, seat, action.cards, '4止め');
       if (!game.hands[seat].length) finish(game, seat);
       note(game, '4止め');
       clearField(game, seat);
@@ -335,8 +343,11 @@ export function applyGameAction(game: Game, seat: Seat, action: GameAction): Gam
     const move = action.type === 'play' ? choice.moves.find(candidate => candidate.id === action.move) : null;
     if (!move && (action.type !== 'pass' || !choice.canPass)) return null;
     const next = structuredClone(game);
-    if (move) play(next, seat, move);
-    else {
+    if (move) {
+      // A new lead supersedes any effects announced for the preceding play.
+      next.notices = [];
+      play(next, seat, move);
+    } else {
       next.passed.push(seat);
       advance(next, seat);
     }
