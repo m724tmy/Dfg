@@ -8,6 +8,7 @@ import { motionMs, roomPattern, setLength, type RoomAction, type RoomView } from
 import { useRoom } from './connection.js';
 import { useTurnSound, type TurnSound } from './turn-sound.js';
 import winVideo from './win.webm';
+import loserMusic from './loser.mp3';
 import { PlayingCard } from './PlayingCard.js';
 import { SeatPortrait } from './SeatPortrait.js';
 import './style.css';
@@ -98,8 +99,18 @@ function RuleModal({ open, close }: { open: boolean; close: () => void }) {
   </dialog>;
 }
 
+const savedRulesKey = 'daifugo-saved-rules';
+
 function RulesPanel({ settings, edit, disabled, send }: { settings: Settings; edit: boolean; disabled: boolean; send: Send }) {
   const { preset, base, rules } = settings;
+  const [saved, setSaved] = useState<Settings | null>(() => {
+    try { const raw = localStorage.getItem(savedRulesKey); return raw ? JSON.parse(raw) as Settings : null; }
+    catch { return null; }
+  });
+  const saveRules = () => {
+    try { localStorage.setItem(savedRulesKey, JSON.stringify(settings)); } catch { /* ignore */ }
+    setSaved(settings);
+  };
   const blocked = disabledRules(rules);
   const change = (next: Settings) => void send({ type: 'settings', settings: next });
   const choosePreset = (next: Settings['preset']) => {
@@ -113,6 +124,10 @@ function RulesPanel({ settings, edit, disabled, send }: { settings: Settings; ed
       {(Object.keys(presetNames) as Settings['preset'][]).map(key =>
         <button key={key} aria-pressed={preset === key} disabled={disabled} onClick={() => choosePreset(key)}>{presetNames[key]}</button>)}
     </div> : <strong className="preset-summary">{presetNames[preset]}</strong>}
+    {edit && <div className="saved-rules">
+      <button type="button" disabled={disabled} onClick={saveRules}>💾 ルールを保存</button>
+      {saved && <button type="button" disabled={disabled} onClick={() => change({ ...saved, rules: normalizeRules(saved.rules) })}>保存したルールを適用</button>}
+    </div>}
     <div className="rule-summary"><span>ジョーカー {rules.jokers} 枚</span><span>手札 13 枚</span>{enabled.map(key => <span key={key}>{ruleDetails[key][0]}</span>)}</div>
     {preset === 'custom' && edit ? <div className="custom-rules">
       <label className="setting-field">ベース設定
@@ -323,6 +338,28 @@ function EffectOverlay({ view }: { view: RoomView }) {
   </div>;
 }
 
+function WinOverlay({ view }: { view: RoomView }) {
+  const finished = view.seats.filter(player => player.status === 'valid' || player.status === 'foul' || player.status === 'downfall');
+  const [shown, setShown] = useState<string | null>(null);
+  const seen = useRef('');
+  const key = finished.map(player => player.seat).join(',');
+  useEffect(() => {
+    if (!key || seen.current === key) return;
+    const first = seen.current === '';
+    seen.current = key;
+    if (first && view.revision > 1) return;
+    setShown(key);
+    const timer = setTimeout(() => setShown(current => current === key ? null : current), 4000);
+    return () => clearTimeout(timer);
+  }, [key, view.revision]);
+  if (!shown) return null;
+  const latest = finished.at(-1);
+  return <div className="win-overlay" aria-hidden="true">
+    <video src={winVideo} autoPlay muted playsInline />
+    <div className="effect-label">{latest ? `${latest.name} 上がり！` : '上がり！'}</div>
+  </div>;
+}
+
 function GameTable({ view, online, busy, send }: { view: RoomView; online: boolean; busy: boolean; send: Send }) {
   const { choice } = view;
   const key = `${view.revision}/${choice?.type ?? 'wait'}`;
@@ -376,6 +413,7 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
 
   return <main className={`match${yourTurn ? ' your-turn' : ''}`}>
     <EffectOverlay view={view} />
+    <WinOverlay view={view} />
     {view.seats.filter(player => player.deadline).map(player =>
       <Notice key={player.seat}>{player.name} の再接続を待っています。残り {seconds(player.deadline!)} 秒</Notice>)}
     <section className="felt-table" aria-label="対戦の場" data-turn={view.turn ?? ''}>
@@ -438,10 +476,12 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
 function Results({ view, busy, send }: { view: RoomView; busy: boolean; send: Send }) {
   const host = view.you === view.host;
   const won = view.results?.some(item => item.seat === view.you && item.rank === 1);
+  const lost = view.results?.some(item => item.seat === view.you && item.rank === view.results!.length);
   return <main className="page results">
     <div className="page-lead"><div className="eyebrow">セット {view.setNumber} ／ 第 {view.gameNumber} ゲーム</div><h1>対戦結果</h1>
       <p>{view.gameNumber === setLength ? 'このセットの4ゲームが終了しました。' : '次のゲームに今回の階級が引き継がれます。'}</p></div>
     {won && <video className="win-video" src={winVideo} autoPlay loop muted playsInline aria-label="勝利アニメーション" />}
+    {lost && <audio src={loserMusic} autoPlay loop aria-label="敗北BGM" />}
     <section className="panel result-panel" aria-label="順位">
       <ol className="placements">{view.results?.map(item => {
         const player = view.seats.find(seat => seat.seat === item.seat)!;
