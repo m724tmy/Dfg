@@ -88,7 +88,7 @@ function Face({ card }: { card: Card }) {
       <path fill={lipstick} d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z" />
     </g>
     {!suit ? <Jester red={card === 'JK2'} /> :
-      rank >= 11 && rank <= 13 ? <Court rank={rank} suit={suit} /> : rank >= 14 ? <g><clipPath id="ace-clip"><rect x="23" y="20" width="54" height="106" rx="7" /></clipPath><image href={rank === 15 ? twoArt : aceArt} x={rank === 15 ? 16 : 23} y={rank === 15 ? 38 : 20} width={rank === 15 ? 68 : 54} height={rank === 15 ? 68 : 106} preserveAspectRatio={rank === 15 ? "xMidYMid meet" : "xMidYMid slice"} clipPath="url(#ace-clip)" /></g> :
+      rank >= 11 && rank <= 13 ? <Court rank={rank} suit={suit} /> : rank >= 14 ? <g><clipPath id="ace-clip"><rect x="23" y="20" width="54" height="106" rx="7" /></clipPath><image href={rank === 15 ? twoArt : aceArt} x="23" y="20" width="54" height="106" preserveAspectRatio="xMidYMid slice" clipPath="url(#ace-clip)" /></g> :
       <Pips suit={suit} number={rank > 13 ? rank - 13 : rank} />}
   </svg>;
 }
