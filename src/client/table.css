@@ -386,3 +386,6 @@
 
 .effect-media { width: min(480px, 88vw); max-height: 62vh; object-fit: contain; border-radius: 18px; box-shadow: 0 0 40px #9c3a58cc; }
 .effect-overlay { animation-duration: 3s; }
+
+.saved-rules .import-rules { padding: 8px 14px; border-radius: 999px; border: 1px solid #bd7d92; background: #241a20; color: #f0e2da; font-weight: 700; cursor: pointer; }
+.saved-rules .import-rules input { display: none; }

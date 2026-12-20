@@ -133,6 +133,34 @@ function RulesPanel({ settings, edit, disabled, send }: { settings: Settings; ed
     try { localStorage.setItem(savedRulesKey, JSON.stringify(settings)); } catch { /* ignore */ }
     setSaved(settings);
   };
+  const [importError, setImportError] = useState('');
+  const exportRules = () => {
+    const blob = new Blob([JSON.stringify(settings, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'daifugo-rules.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+  const importRules = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text()) as Settings;
+      if (!parsed || typeof parsed !== 'object' || !parsed.rules) throw new Error('invalid');
+      const next: Settings = {
+        preset: parsed.preset === 'basic' || parsed.preset === 'federation' ? parsed.preset : 'custom',
+        base: parsed.base === 'federation' ? 'federation' : 'basic',
+        rules: normalizeRules(parsed.rules),
+      };
+      try { localStorage.setItem(savedRulesKey, JSON.stringify(next)); } catch { /* ignore */ }
+      setSaved(next);
+      setImportError('');
+      change(next);
+    } catch {
+      setImportError('ルールファイルを読み込めませんでした');
+    }
+  };
   const blocked = disabledRules(rules);
   const change = (next: Settings) => void send({ type: 'settings', settings: next });
   const choosePreset = (next: Settings['preset']) => {
@@ -149,6 +177,12 @@ function RulesPanel({ settings, edit, disabled, send }: { settings: Settings; ed
     {edit && <div className="saved-rules">
       <button type="button" disabled={disabled} onClick={saveRules}>💾 ルールを保存</button>
       {saved && <button type="button" disabled={disabled} onClick={() => change({ ...saved, rules: normalizeRules(saved.rules) })}>保存したルールを適用</button>}
+      <button type="button" disabled={disabled} onClick={exportRules}>⬇️ エクスポート</button>
+      <label className="import-rules">⬆️ インポート
+        <input type="file" accept="application/json,.json" disabled={disabled} aria-label="ルールをインポート"
+          onChange={event => { void importRules(event.currentTarget.files?.[0]); event.currentTarget.value = ''; }} />
+      </label>
+      {importError && <small role="alert">{importError}</small>}
     </div>}
     <div className="rule-summary"><span>ジョーカー {rules.jokers} 枚</span><span>手札 13 枚</span>{enabled.map(key => <span key={key}>{ruleDetails[key][0]}</span>)}</div>
     {preset === 'custom' && edit ? <div className="custom-rules">
