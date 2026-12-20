@@ -24,8 +24,10 @@ function Pips({ suit, number }: { suit: Suit; number: number }) {
 }
 
 const gold = '#f3bd47';
-const scarlet = '#c42434';
-const blue = '#244e94';
+const lipstick = '#e0115f';
+const blush = '#ff8fab';
+const scarlet = '#e0115f';
+const blue = '#5b2a86';
 const ink = '#192238';
 
 function Court({ rank, suit }: { rank: number; suit: Suit }) {
@@ -54,6 +56,11 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
         <path fill={scarlet} d="m45 21 3 5-3 4-3-4Z" />
         <path d="M33 28H57" fill="none" />
       </>}
+      <path fill={ink} d="M38 30C32 18 31 6 35 2c4 3 6 14 6 26Zm18 0c6-12 7-24 3-28-4 3-6 14-6 26Z" />
+      <path fill={blush} d="M37 25c-3-7-4-14-2-18 2 3 4 9 4 17Zm20 0c3-7 4-14 2-18-2 3-4 9-4 17Z" />
+      <path fill={lipstick} stroke="none" d="M50 58l-8-4v8Zm0 0 8-4v8Z" />
+      <circle cx="50" cy="58" r="2.2" fill={ink} stroke="none" />
+      <path fill={lipstick} stroke="none" d="M52 46q3-2 6 0-1 3-3 3t-3-3Z" />
       {queen ? <g>
         <path d="M67 67V42M67 57Q60 56 61 51Q67 51 67 57" stroke="#226447" fill="#518854" />
         <path d="M66 38C58 34 59 46 65 44 61 52 74 50 70 43 78 44 74 33 69 38Q68 31 66 38" fill={scarlet}/>
@@ -76,7 +83,7 @@ function Jester({ red }: { red: boolean }) {
     <path fill="#fff0cc" d="M29 56Q30 86 51 91Q71 86 72 55Z" />
     <path fill={ink} d="M30 58Q43 55 50 63Q57 55 71 58Q67 78 50 67Q35 78 30 58" />
     <path stroke="#fff" fill="none" d="m36 63 8 2m12 0 8-2" />
-    <path fill={scarlet} d="M38 74Q50 80 62 74Q50 93 38 74Z" />
+    <path fill={lipstick} d="M36 72Q43 66 50 71Q57 66 64 72Q58 88 50 88Q42 88 36 72Z" />
     <path fill={cap} d="M31 58Q26 35 12 51Q19 20 43 37Q57 9 77 27Q60 24 60 41Q84 25 90 56Q77 38 69 58Z" />
     <path fill={gold} d="M44 37 51 53 59 41 54 55 44 55Z" />
     <path fill={gold} d="M28 59Q49 51 72 59L73 51Q50 43 27 51Z" />
@@ -97,6 +104,12 @@ function Face({ card }: { card: Card }) {
       </> : <text x="12" y="19" fontSize="17">{Array.from('JOKER', (c, i) =>
         <tspan key={c} x="12" y={18 + 17 * i}>{c}</tspan>)}</text>}
     </g>)}
+    <g opacity=".16" transform="translate(50 73) scale(1.5) translate(-32 -32)">
+      <path fill={lipstick} d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z" />
+    </g>
+    {[[20, 18], [80, 18], [20, 128], [80, 128]].map(([x, y]) =>
+      <path key={x + '-' + y} fill={blush} opacity=".65" transform={`translate(${x} ${y}) scale(.55)`}
+        d="M0 10C-2 6-10 0-10-5A5.6 5.6 0 0 1 0-8A5.6 5.6 0 0 1 10-5C10 0 2 6 0 10Z" />)}
     {!suit ? <Jester red={card === 'JK2'} /> :
       rank >= 11 && rank <= 13 ? <Court rank={rank} suit={suit} /> :
       <Pips suit={suit} number={rank > 13 ? rank - 13 : rank} />}

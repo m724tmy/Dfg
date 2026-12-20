@@ -1,27 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 146">
   <defs>
-    <pattern id="weave" width="12" height="16" patternUnits="userSpaceOnUse">
-      <path fill="none" stroke="#ffdbaf" stroke-width="1.1" d="M0 0 12 16M12 0 0 16"/>
-      <circle cx="6" cy="8" r="1.8" fill="#fff4d4"/>
+    <pattern id="kisses" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)">
+      <g transform="translate(17 17) scale(.42) translate(-32 -32)">
+        <path fill="#e0115f" d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z"/>
+        <path fill="#ff5c8a" d="M14 29c5-4 12-4 18 1 6-5 13-5 18-1-5 2-8 5-10 8-2 4-5 6-8 6s-6-2-8-6c-2-3-5-6-10-8Z"/>
+      </g>
+      <path fill="#ff8fab" opacity=".7" transform="translate(4 30) scale(.5)"
+        d="M0 10C-2 6-10 0-10-5A5.6 5.6 0 0 1 0-8A5.6 5.6 0 0 1 10-5C10 0 2 6 0 10Z"/>
     </pattern>
-    <g id="petal" fill="none" stroke="#ffedcb" stroke-width="1.6">
-      <path d="M0 0Q-20-13 0-28Q20-13 0 0M0-6Q-10-13 0-22Q10-13 0-6Z"/>
-    </g>
-    <g id="corner" fill="none" stroke="#fff0d5" stroke-width="1.6">
-      <path d="M10 35Q34 35 34 10M14 25V14H25Q22 23 14 25Z"/>
-    </g>
+    <radialGradient id="velvet" cx="50%" cy="38%" r="85%">
+      <stop offset="0%" stop-color="#4a0e2e"/>
+      <stop offset="60%" stop-color="#2b0a1e"/>
+      <stop offset="100%" stop-color="#170512"/>
+    </radialGradient>
   </defs>
-  <rect width="100" height="146" fill="#fff9e9" rx="8"/>
-  <rect x="5" y="5" width="90" height="136" fill="#962138" rx="5"/>
-  <rect x="10" y="10" width="80" height="126" rx="2" fill="url(#weave)" stroke="#fff0cd" stroke-width="2"/>
-  <use href="#corner"/><use href="#corner" transform="translate(100) scale(-1 1)"/>
-  <use href="#corner" transform="translate(0 146) scale(1 -1)"/><use href="#corner" transform="translate(100 146) scale(-1)"/>
-  <g transform="translate(50 73)">
-    <path d="M0-44 34 0 0 44-34 0Z" stroke="#fff2d8" stroke-width="2" fill="#9a233d"/>
-    <circle r="30" stroke="#ffedcb" stroke-width="2" fill="#a9263d"/>
-    <use href="#petal"/><use href="#petal" transform="rotate(45)"/><use href="#petal" transform="rotate(90)"/>
-    <use href="#petal" transform="rotate(135)"/><use href="#petal" transform="rotate(180)"/>
-    <use href="#petal" transform="rotate(225)"/><use href="#petal" transform="rotate(270)"/><use href="#petal" transform="rotate(315)"/>
-    <circle r="9" fill="#fff1da"/><path d="M0-7 5 0 0 7-5 0Z" fill="#ab233d"/>
+  <rect width="100" height="146" fill="url(#velvet)"/>
+  <rect width="100" height="146" fill="url(#kisses)" opacity=".85"/>
+  <rect x="4" y="4" width="92" height="138" rx="7" fill="none" stroke="#ff5c8a" stroke-width="1.6" opacity=".8"/>
+  <g transform="translate(50 73) scale(1.15) translate(-32 -32)">
+    <path fill="#e0115f" d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z"/>
+    <path fill="#ff5c8a" d="M14 29c5-4 12-4 18 1 6-5 13-5 18-1-5 2-8 5-10 8-2 4-5 6-8 6s-6-2-8-6c-2-3-5-6-10-8Z"/>
+    <ellipse cx="24" cy="24" rx="5" ry="2.4" fill="#ffb3c8" opacity=".85" transform="rotate(-18 24 24)"/>
   </g>
 </svg>
