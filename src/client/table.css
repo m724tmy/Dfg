@@ -282,8 +282,8 @@
 }
 
 /* Erotic branch: motion everywhere */
-@keyframes deal-in { from { opacity: 0; transform: translateY(26px) rotate(-7deg) scale(.85); } }
-.hand-cards .card { animation: deal-in .45s cubic-bezier(.2,.9,.3,1.25) both; }
+@keyframes deal-in { 0% { opacity: 0; transform: translateY(60px) rotate(-24deg) scale(.6); } 60% { opacity: 1; transform: translateY(-10px) rotate(6deg) scale(1.06); } 100% { transform: none; } }
+.hand-cards .card { animation: deal-in .6s cubic-bezier(.2,.9,.3,1.35) both; }
 .hand-cards .card:nth-child(2) { animation-delay: .04s; } .hand-cards .card:nth-child(3) { animation-delay: .08s; }
 .hand-cards .card:nth-child(4) { animation-delay: .12s; } .hand-cards .card:nth-child(5) { animation-delay: .16s; }
 .hand-cards .card:nth-child(6) { animation-delay: .2s; } .hand-cards .card:nth-child(7) { animation-delay: .24s; }
@@ -291,25 +291,25 @@
 .hand-cards .card:nth-child(10) { animation-delay: .36s; } .hand-cards .card:nth-child(11) { animation-delay: .4s; }
 .hand-cards .card:nth-child(12) { animation-delay: .44s; } .hand-cards .card:nth-child(13) { animation-delay: .48s; }
 @media (hover:hover) {
-  .hand-cards .card:enabled:hover { transform: translateY(-10px) rotate(-2.5deg) scale(1.05); box-shadow: 0 0 0 2px #bd7d92, 0 10px 22px #000a, 0 0 26px #9c3a5888; z-index: 2; }
+  .hand-cards .card:enabled:hover { transform: translateY(-18px) rotate(-6deg) scale(1.14); box-shadow: 0 0 0 2px #bd7d92, 0 10px 22px #000a, 0 0 26px #9c3a5888; z-index: 2; }
 }
 @keyframes selected-pulse {
-  0%, 100% { box-shadow: 0 0 0 3px #bd7d92, 0 5px 13px #00100d99, 0 0 16px #9c3a5888; }
-  50% { box-shadow: 0 0 0 3px #d8bcc4, 0 5px 13px #00100d99, 0 0 34px #9c3a58cc; }
+  0%, 100% { transform: translateY(-14px) rotate(-3deg) scale(1.06); box-shadow: 0 0 0 3px #bd7d92, 0 5px 13px #00100d99, 0 0 22px #9c3a58aa; }
+  50% { transform: translateY(-20px) rotate(3deg) scale(1.12); box-shadow: 0 0 0 3px #d8bcc4, 0 5px 13px #00100d99, 0 0 44px #9c3a58ee; }
 }
-.hand-cards .card[aria-pressed="true"] { animation: selected-pulse 1.1s ease-in-out infinite; }
+.hand-cards .card[aria-pressed="true"] { animation: selected-pulse .7s ease-in-out infinite; }
 .hand-cards .card[aria-pressed="true"]::after { content: "♥"; background: #9c3a58; color: #fff; }
-@keyframes field-pop { from { transform: scale(.6) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.07) rotate(2deg); } }
-.field-cards .card { animation: field-pop .38s cubic-bezier(.2,.9,.3,1.3) both; }
+@keyframes field-pop { 0% { transform: scale(.3) rotate(-28deg) translateY(30px); opacity: 0; } 55% { transform: scale(1.22) rotate(7deg); opacity: 1; } 75% { transform: scale(.94) rotate(-3deg); } 100% { transform: none; } }
+.field-cards .card { animation: field-pop .55s cubic-bezier(.2,.9,.3,1.4) both; }
 .field-cards .card:nth-child(2) { animation-delay: .05s; } .field-cards .card:nth-child(3) { animation-delay: .1s; }
 .field-cards .card:nth-child(4) { animation-delay: .15s; } .field-cards .card:nth-child(5) { animation-delay: .2s; }
 .field-cards .card:nth-child(6) { animation-delay: .25s; }
-@keyframes bomb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.09); } }
+@keyframes bomb-pulse { 0%, 100% { transform: scale(1) rotate(-2deg); } 25% { transform: scale(1.14) rotate(2deg); } 50% { transform: scale(1.05) rotate(-3deg); } 75% { transform: scale(1.16) rotate(3deg); } }
 .bomb-choices button:enabled { animation: bomb-pulse .9s ease-in-out infinite; border-color: #bd7d92; }
 .bomb-choices button:nth-child(even) { animation-delay: .45s; }
-@keyframes portrait-bob { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-3px) rotate(2deg); } }
-.portrait { animation: portrait-bob 2.6s ease-in-out infinite; }
-@keyframes crest-breathe { 0%, 100% { transform: scale(1); opacity: .3; } 50% { transform: scale(1.06); opacity: .42; } }
+@keyframes portrait-bob { 0%, 100% { transform: translateY(0) rotate(-6deg) scale(1); } 25% { transform: translateY(-6px) rotate(5deg) scale(1.08); } 50% { transform: translateY(1px) rotate(-4deg) scale(.96); } 75% { transform: translateY(-5px) rotate(6deg) scale(1.1); } }
+.portrait { animation: portrait-bob 1s ease-in-out infinite; }
+@keyframes crest-breathe { 0%, 100% { transform: scale(1) rotate(-2deg); opacity: .3; } 50% { transform: scale(1.14) rotate(2deg); opacity: .5; } }
 .crest { animation: crest-breathe 3.4s ease-in-out infinite; }
 @keyframes turn-glow { 0%, 100% { box-shadow: 0 2px 3px #1229186b, 0 0 14px #9c3a5866; } 50% { box-shadow: 0 2px 3px #1229186b, 0 0 34px #9c3a58bb; } }
 .your-turn .turn-status { animation: turn-glow 1.4s ease-in-out infinite; }
@@ -333,14 +333,14 @@
 }
 @keyframes fx-fade { 0% { opacity: 0; } 12%, 78% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fx-bomb-pop {
-  0% { transform: scale(.2) rotate(-14deg); } 35% { transform: scale(1.35) rotate(6deg); }
+  0% { transform: scale(.1) rotate(-30deg); } 35% { transform: scale(1.7) rotate(10deg); }
   55% { transform: scale(.94) rotate(-3deg); } 75% { transform: scale(1.08); } 100% { transform: scale(1); }
 }
 .fx-bomb .effect-art { animation: fx-bomb-pop .8s cubic-bezier(.2,.9,.3,1.4) both; }
 .fx-bomb { animation: fx-fade 1.5s ease-out both, fx-shake .45s ease-in-out .18s both; }
 @keyframes fx-shake {
-  0%, 100% { translate: 0 0; } 20% { translate: -9px 5px; } 40% { translate: 8px -6px; }
-  60% { translate: -6px -4px; } 80% { translate: 5px 4px; }
+  0%, 100% { translate: 0 0; } 15% { translate: -18px 10px; } 30% { translate: 16px -12px; }
+  45% { translate: -14px -8px; } 60% { translate: 12px 9px; } 75% { translate: -8px 5px; } 90% { translate: 6px -4px; }
 }
 .effect-particles { position: absolute; left: 50%; top: 44%; }
 .effect-particles i {
@@ -350,19 +350,19 @@
 .effect-particles i:nth-child(even) { background: #bd7d92; }
 @keyframes fx-particle {
   from { transform: rotate(var(--angle)) translateY(0) scale(1); opacity: 1; }
-  to { transform: rotate(var(--angle)) translateY(-190px) scale(.25); opacity: 0; }
+  to { transform: rotate(var(--angle)) translateY(-300px) scale(.2); opacity: 0; }
 }
 @keyframes fx-kakumei-in {
   0% { transform: translateY(46vh) scale(.6) rotate(-8deg); } 45% { transform: translateY(-2vh) scale(1.18) rotate(3deg); }
   65% { transform: translateY(0) scale(1); } 80% { transform: scale(1.07) rotate(-2deg); } 100% { transform: scale(1); }
 }
-.fx-kakumei .effect-art { animation: fx-kakumei-in .9s cubic-bezier(.2,.9,.3,1.3) both; font-size: clamp(64px, 17vw, 128px); }
+.fx-kakumei .effect-art { animation: fx-kakumei-in .9s cubic-bezier(.2,.9,.3,1.3) both; font-size: clamp(84px, 22vw, 170px); }
 @keyframes fx-slash { 0% { transform: translateX(-42vw) rotate(-32deg); } 55% { transform: translateX(6vw) rotate(14deg) scale(1.15); } 100% { transform: none; } }
 .fx-cut .effect-art { animation: fx-slash .65s ease-out both; }
-@keyframes fx-spin-in { from { transform: rotate(-540deg) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes fx-spin-in { from { transform: rotate(-1080deg) scale(.2); opacity: 0; } to { transform: none; opacity: 1; } }
 .fx-reverse .effect-art, .fx-back .effect-art, .fx-storm .effect-art { animation: fx-spin-in .8s ease-out both; }
 @keyframes fx-drop { 0% { transform: translateY(-38vh) scale(.8); } 55% { transform: translateY(2vh) scale(1.06, .9); } 75% { transform: translateY(-1vh); } 100% { transform: none; } }
 .fx-gift .effect-art, .fx-stop .effect-art, .fx-foul .effect-art, .fx-fall .effect-art { animation: fx-drop .8s ease-out both; }
-@keyframes fx-zoom { from { transform: scale(2.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes fx-zoom { 0% { transform: scale(4) rotate(-12deg); opacity: 0; } 60% { transform: scale(.92) rotate(3deg); opacity: 1; } 100% { transform: scale(1); } }
 .fx-skip .effect-art, .fx-trash .effect-art, .fx-spade .effect-art, .fx-clear .effect-art { animation: fx-zoom .55s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .effect-overlay, .effect-art, .effect-particles i { animation: none; } }
