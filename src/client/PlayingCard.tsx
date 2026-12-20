@@ -1,4 +1,5 @@
 import { cardLabel, cardRank, cardSuit, rankLabel, type Card, type Suit } from '../game/cards.js';
+import kingArt from './court/king.webp';
 
 // All faces use the same 100 × 146 coordinate system, including the two mirrored indices.
 const shapes: Record<Suit, string> = {
@@ -23,74 +24,48 @@ function Pips({ suit, number }: { suit: Suit; number: number }) {
   </>;
 }
 
-const gold = '#f3bd47';
-const lipstick = '#e0115f';
-const blush = '#ff8fab';
-const scarlet = '#e0115f';
-const blue = '#5b2a86';
-const ink = '#192238';
+const lipstick = '#9c3a58';
+const blush = '#c99aa8';
+
+
+// Muted pin-up silhouette for J/Q/Joker court faces.
+function Silhouette({ variant }: { variant: 'queen' | 'jack' | 'jester' }) {
+  const ink2 = '#1d151b';
+  return <g>
+    <rect x="18" y="8" width="64" height="130" rx="6" fill="#241a20" />
+    <rect x="18" y="8" width="64" height="130" rx="6" fill="none" stroke="#8a6a72" strokeWidth="1.2" />
+    {variant === 'queen' && <path fill={ink2} d="M42 34C34 20 32 8 37 4c5 4 7 16 7 28Zm16 0c8-14 10-26 5-30-5 4-7 16-7 28Z" />}
+    {variant === 'jack' && <path fill={ink2} d="M34 36Q30 18 50 16Q72 18 66 36L58 30Q50 34 42 30Z M62 20Q76 8 80 16Q70 26 64 28Z" />}
+    {variant === 'jester' && <path fill={ink2} d="M36 38Q24 30 26 16Q38 22 42 30Q46 16 54 14Q58 22 60 30Q64 20 76 16Q78 30 66 38Q58 30 50 32Q42 30 36 38Z" />}
+    <circle cx="50" cy="42" r="9" fill={ink2} />
+    <path fill={ink2} d="M50 50C42 52 38 58 39 66c1 7 5 10 5 16 0 5-3 9-6 14-4 7-5 16-3 26l4 12h6l3-24 2 24h6l4-12c2-10 1-19-3-26-3-5-6-9-6-14 0-6 4-9 5-16 1-8-3-14-6-16Z" />
+    <path fill="none" stroke="#bd7d92" strokeWidth="1.6" d="M43 66l14 8M57 66L43 74M44 80l12 7M56 80L44 87" />
+    <path fill="#9c3a58" d="M50 54l-7-3.5v7Zm0 0 7-3.5v7Z" />
+    <path fill="#9c3a58" d="M46 44q4-3 8 0-1 3.5-4 3.5T46 44Z" />
+    {variant !== 'jester'
+      ? <path fill={ink2} d="M35 134l10-2 1 6H34Zm20 0 10-2 1 6H54Z" />
+      : <><circle cx="27" cy="15" r="3" fill="#c9a86a" /><circle cx="75" cy="15" r="3" fill="#c9a86a" /><circle cx="54" cy="13" r="3" fill="#c9a86a" /></>}
+    {[[26, 24], [74, 24], [26, 122], [74, 122]].map(([x, y]) =>
+      <path key={x + '-' + y} fill="#bd7d92" opacity=".7" transform={`translate(${x} ${y}) scale(.6)`}
+        d="M0 10C-2 6-10 0-10-5A5.6 5.6 0 0 1 0-8A5.6 5.6 0 0 1 10-5C10 0 2 6 0 10Z" />)}
+  </g>;
+}
 
 function Court({ rank, suit }: { rank: number; suit: Suit }) {
-  const queen = rank === 12;
-  const king = rank === 13;
-  const cloak = suit === 'H' || suit === 'D' ? scarlet : blue;
-  const hair = queen ? gold : ink;
-  return <g stroke={ink} strokeWidth="1.4" strokeLinejoin="round">
-    <rect x="24" y="12" width="52" height="122" fill="#fff7d7" />
-    {[0, 180].map(angle => <g key={angle} transform={`rotate(${angle} 50 73)`}>
-      <path fill={hair} d="M31 27Q21 45 30 56L26 67 54 60 62 41 56 25Z" />
-      <path fill="#ffe1bd" d="M39 32H57L58 39 62 43 58 44 57 50Q56 53 48 52L50 60 35 56 40 46Q33 41 39 39Z" />
-      <path strokeWidth="1.8" fill="none" d="M48 37Q51 35 55 37M50 39H54M53 39V41M53 47H57" />
-      <path fill="none" stroke={queen ? ink : gold} d="M33 33Q26 43 34 53M36 34Q30 44 37 49" />
-      <path fill={cloak} d="M24 73V60L37 51 57 58 76 68V73Z" />
-      <path fill={gold} d="M24 59 32 54 61 73H48Z" />
-      <path fill="none" stroke="#fff5d7" strokeWidth="3" d="M25 65 37 73M51 59 72 73" />
-      <path fill={ink} d="m32 58 5 1 1 4-5-1zm10 7 5 1 1 4-5-1Z" />
-      {king && <path fill={ink} d="M40 41Q45 50 51 48L59 50Q60 59 47 63L39 52ZM47 47Q54 42 59 47Z" />}
-      {rank === 11 ? <>
-        <path fill={scarlet} d="M28 30Q29 8 57 23L63 29 44 29Z" />
-        <path fill={gold} d="M31 28 60 26 58 32 32 34Z" />
-        <path fill={blue} d="M33 25Q23 26 26 15Q35 14 33 25Z" />
-      </> : <>
-        <path fill={gold} d="m30 18 9 6 6-10 7 10 8-6-3 14H33Z" />
-        <path fill={scarlet} d="m45 21 3 5-3 4-3-4Z" />
-        <path d="M33 28H57" fill="none" />
-      </>}
-      <path fill={ink} d="M38 30C32 18 31 6 35 2c4 3 6 14 6 26Zm18 0c6-12 7-24 3-28-4 3-6 14-6 26Z" />
-      <path fill={blush} d="M37 25c-3-7-4-14-2-18 2 3 4 9 4 17Zm20 0c3-7 4-14 2-18-2 3-4 9-4 17Z" />
-      <path fill={lipstick} stroke="none" d="M50 58l-8-4v8Zm0 0 8-4v8Z" />
-      <circle cx="50" cy="58" r="2.2" fill={ink} stroke="none" />
-      <path fill={lipstick} stroke="none" d="M52 46q3-2 6 0-1 3-3 3t-3-3Z" />
-      {queen ? <g>
-        <path d="M67 67V42M67 57Q60 56 61 51Q67 51 67 57" stroke="#226447" fill="#518854" />
-        <path d="M66 38C58 34 59 46 65 44 61 52 74 50 70 43 78 44 74 33 69 38Q68 31 66 38" fill={scarlet}/>
-        <circle cx="67" cy="41" r="2.5" fill={gold}/>
-      </g> : <>
-        <path fill="#dae4f4" d="M65 59V29L69 19 73 29V59Z" />
-        <path d="M69 27V56" />
-        <path fill={gold} d="M61 57H75V61H71V70H66V61H61Z" />
-      </>}
-      <g stroke="none"><Pip suit={suit} x={13} y={66} scale={.7} /></g>
-    </g>)}
+  if (rank === 13) return <g>
+    <clipPath id="king-clip"><rect x="14" y="6" width="72" height="134" rx="7" /></clipPath>
+    <image href={kingArt} x="14" y="6" width="72" height="134" preserveAspectRatio="xMidYMid slice" clipPath="url(#king-clip)" />
+    <rect x="14" y="6" width="72" height="134" rx="7" fill="none" stroke="#8a6a72" strokeWidth="1.2" />
+    <g fill="currentColor"><Pip suit={suit} x={50} y={132} scale={.8} /></g>
+  </g>;
+  return <g>
+    <Silhouette variant={rank === 12 ? 'queen' : 'jack'} />
+    <g fill="currentColor"><Pip suit={suit} x={50} y={132} scale={.8} /></g>
   </g>;
 }
 
 function Jester({ red }: { red: boolean }) {
-  const cap = red ? scarlet : blue;
-  return <g stroke={ink} strokeWidth="2" strokeLinejoin="round">
-    <path fill={gold} d="M22 74 43 83 54 76 62 85 83 74 73 103 50 120 28 102Z" />
-    <path fill={cap} d="m25 80 19 17 6-12 8 12 19-17-6 19-21 17-20-17Z" />
-    <path fill="#fff0cc" d="M29 56Q30 86 51 91Q71 86 72 55Z" />
-    <path fill={ink} d="M30 58Q43 55 50 63Q57 55 71 58Q67 78 50 67Q35 78 30 58" />
-    <path stroke="#fff" fill="none" d="m36 63 8 2m12 0 8-2" />
-    <path fill={lipstick} d="M36 72Q43 66 50 71Q57 66 64 72Q58 88 50 88Q42 88 36 72Z" />
-    <path fill={cap} d="M31 58Q26 35 12 51Q19 20 43 37Q57 9 77 27Q60 24 60 41Q84 25 90 56Q77 38 69 58Z" />
-    <path fill={gold} d="M44 37 51 53 59 41 54 55 44 55Z" />
-    <path fill={gold} d="M28 59Q49 51 72 59L73 51Q50 43 27 51Z" />
-    {[ [12, 51], [78, 27], [89, 56], [23, 75], [82, 75], [50, 120] ].map(([x,y]) =>
-      <circle key={x} cx={x} cy={y} r="4" fill={gold} />)}
-    <path fill={gold} d="m50 96 5 7-5 7-5-7Z" />
-  </g>;
+  return <g opacity={red ? 1 : .88}><Silhouette variant="jester" /></g>;
 }
 
 function Face({ card }: { card: Card }) {
