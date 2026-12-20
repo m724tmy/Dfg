@@ -7,6 +7,7 @@ import { disabledRules, normalizeRules, presetNames, presetRules, ruleDetails, r
 import { motionMs, roomPattern, setLength, type RoomAction, type RoomView } from '../protocol.js';
 import { useRoom } from './connection.js';
 import { useTurnSound, type TurnSound } from './turn-sound.js';
+import winVideo from './win.webm';
 import { PlayingCard } from './PlayingCard.js';
 import { SeatPortrait } from './SeatPortrait.js';
 import './style.css';
@@ -436,9 +437,11 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
 
 function Results({ view, busy, send }: { view: RoomView; busy: boolean; send: Send }) {
   const host = view.you === view.host;
+  const won = view.results?.some(item => item.seat === view.you && item.rank === 1);
   return <main className="page results">
     <div className="page-lead"><div className="eyebrow">セット {view.setNumber} ／ 第 {view.gameNumber} ゲーム</div><h1>対戦結果</h1>
       <p>{view.gameNumber === setLength ? 'このセットの4ゲームが終了しました。' : '次のゲームに今回の階級が引き継がれます。'}</p></div>
+    {won && <video className="win-video" src={winVideo} autoPlay loop muted playsInline aria-label="勝利アニメーション" />}
     <section className="panel result-panel" aria-label="順位">
       <ol className="placements">{view.results?.map(item => {
         const player = view.seats.find(seat => seat.seat === item.seat)!;
@@ -463,7 +466,7 @@ function RoomPage({ path, onEnter, sound }: { path: string; onEnter: (code: stri
   const latestSound = useRef<string | null>(null);
   const cue = online && view?.phase === 'playing'
     ? `${view.code}/${view.revision}/${view.turn}/${view.notices.at(-1) ?? ''}/${view.field?.cards.join(',') ?? ''}` : null;
-  const { enabled, ready, play, playNotice, playCourt } = sound;
+  const { enabled, ready, play, playNotice, playCourt, playWin } = sound;
   useEffect(() => {
     if (!cue || cue === latestSound.current || !view) return;
     if (!enabled) { latestSound.current = cue; return; }
@@ -475,6 +478,13 @@ function RoomPage({ path, onEnter, sound }: { path: string; onEnter: (code: stri
     else if (view.turn !== null) play(view.turn);
     latestSound.current = cue;
   }, [cue, enabled, ready, play, playNotice, playCourt, view]);
+  const winCue = online && view?.phase === 'results' && view.results?.some(item => item.seat === view.you && item.rank === 1)
+    ? `${view.code}/${view.setNumber}/${view.gameNumber}` : null;
+  const latestWin = useRef<string | null>(null);
+  useEffect(() => {
+    if (!winCue || winCue === latestWin.current) return;
+    if (!enabled || (ready && playWin())) latestWin.current = winCue;
+  }, [winCue, enabled, ready, playWin]);
   let content;
   if (view) {
     content = view.phase === 'lobby' ? <Lobby view={view} online={online} busy={sending} send={send} /> :

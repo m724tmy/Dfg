@@ -140,7 +140,15 @@ export function useTurnSound() {
     if (next) unlock();
   }
 
-  return { available: !!Constructor, enabled, ready, toggle, play, playNotice, playCourt };
+  // Long win climax: rising moans, slaps, final scream.
+  const playWin = useCallback(() => {
+    slap(0); slap(.35); slap(.7);
+    moan(560, 6, .36);
+    moan(125, 3, .42);
+    return moan(880, 3, .5);
+  }, [moan, slap]);
+
+  return { available: !!Constructor, enabled, ready, toggle, play, playNotice, playCourt, playWin };
 }
 
 export type TurnSound = ReturnType<typeof useTurnSound>;
