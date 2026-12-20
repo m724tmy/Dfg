@@ -280,6 +280,48 @@ function Notice({ children }: { children: ReactNode }) {
   return <div className="connection-notice" role="status"><i className="dot waiting" />{children}</div>;
 }
 
+
+const effectArt: [RegExp, string, string][] = [
+  [/^12ボンバー/, '💥', 'fx-bomb'],
+  [/革命/, '🖕😤🖕', 'fx-kakumei'],
+  [/^8切り/, '✂️', 'fx-cut'],
+  [/^4止め/, '🛑', 'fx-stop'],
+  [/^7渡し/, '🎁', 'fx-gift'],
+  [/^10捨て/, '🗑️', 'fx-trash'],
+  [/^5スキップ/, '⏭️', 'fx-skip'],
+  [/^9リバース/, '🔄', 'fx-reverse'],
+  [/^11バック/, '↩️', 'fx-back'],
+  [/スペ3返し/, '♠3️⃣', 'fx-spade'],
+  [/砂嵐/, '🌪️', 'fx-storm'],
+  [/反則上がり/, '🚫', 'fx-foul'],
+  [/都落ち/, '👑💔', 'fx-fall'],
+  [/場流し/, '🌊', 'fx-clear'],
+];
+
+function EffectOverlay({ view }: { view: RoomView }) {
+  const notice = view.notices.at(-1);
+  const [shown, setShown] = useState<{ key: string; notice: string } | null>(null);
+  const seen = useRef('');
+  useEffect(() => {
+    if (!notice) return;
+    const key = `${view.revision}/${notice}`;
+    if (seen.current === key) return;
+    seen.current = key;
+    if (!effectArt.some(([pattern]) => pattern.test(notice))) return;
+    setShown({ key, notice });
+    const timer = setTimeout(() => setShown(current => current?.key === key ? null : current), 1500);
+    return () => clearTimeout(timer);
+  }, [notice, view.revision]);
+  if (!shown) return null;
+  const [, art, kind] = effectArt.find(([pattern]) => pattern.test(shown.notice))!;
+  return <div key={shown.key} className={`effect-overlay ${kind}`} aria-hidden="true">
+    <div className="effect-art">{art}</div>
+    <div className="effect-label">{shown.notice}</div>
+    {kind === 'fx-bomb' && <div className="effect-particles">{Array.from({ length: 14 }, (_, i) =>
+      <i key={i} style={{ '--angle': `${i * 26}deg` } as CSSProperties} />)}</div>}
+  </div>;
+}
+
 function GameTable({ view, online, busy, send }: { view: RoomView; online: boolean; busy: boolean; send: Send }) {
   const { choice } = view;
   const key = `${view.revision}/${choice?.type ?? 'wait'}`;
@@ -323,6 +365,7 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
     cards.length === handLimit && !exchangeMatches ? '最も強い札を含めてください' : `${cards.length}枚選択`;
 
   return <main className={`match${yourTurn ? ' your-turn' : ''}`}>
+    <EffectOverlay view={view} />
     {view.seats.filter(player => player.deadline).map(player =>
       <Notice key={player.seat}>{player.name} の再接続を待っています。残り {seconds(player.deadline!)} 秒</Notice>)}
     <section className="felt-table" aria-label="対戦の場" data-turn={view.turn ?? ''}>
