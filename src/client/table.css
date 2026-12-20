@@ -186,8 +186,8 @@
 .hand-actions button:enabled:active { transform: translateY(2px); box-shadow: none; }
 .selection-message { margin-right: auto; color: #d6e8da; font-size: .9rem; line-height: 1.35; }
 .choice-heading { margin-top: 8px; color: #ffdfa0; font-size: .88rem; text-align: center; }
-.bomb-choices { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; }
-.bomb-choices button { padding: 6px; min-width: 44px; }
+.bomb-choices { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin: 6px 0; }
+.bomb-choices button { padding: 10px 6px; min-width: 48px; font-size: 1.05rem; font-weight: 700; border: 2px solid #ffdfa0; }
 .declaration { justify-content: center; border: none; }
 
 @media (max-width: 900px) {

@@ -348,7 +348,7 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
         <div className="game-rules"><span>{reversed ? '強さ 逆順' : '強さ 通常順'}</span>{rules.map(rule => <span key={String(rule)}>{rule}</span>)}</div>
       </div>
       {(pickCards || choice?.type === 'bomb') && <div className="choice-heading" role="status">
-        {choice?.type === 'bomb' ? `12ボンバー · 捨てさせる数字を選んでください（あと${choice.count}回）` :
+        {choice?.type === 'bomb' ? `12ボンバー · 捨てさせる数字の札をタップするか、数字を選んでください（あと${choice.count}回）` :
           pickCards?.type === 'exchange' ? `${targetName} に渡す札を ${pickCards.count} 枚選んでください。${pickCards.lower ? ' 強い札から選びます。' : ''}` :
           pickCards?.type === 'four' ? '4止め · 4を出すか、見送ってください。' :
           pickCards?.type === 'seven' ? `7渡し · ${targetName} に渡す札を ${pickCards.count} 枚選んでください。` :
@@ -360,7 +360,8 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
       </div>}
       <div className="hand-cards" data-testid="hand-cards">
         {view.hand.map(card => <PlayingCard key={card} card={card} selected={cards.includes(card)}
-          disabled={disabled || !choice || choice.type === 'bomb' || !!pickCards && !pickCards.cards.includes(card)} onClick={() => toggle(card)} />)}
+          disabled={disabled || !choice || choice.type === 'bomb' && !choice.ranks.includes(cardRank(card) as Rank) || !!pickCards && !pickCards.cards.includes(card)}
+          onClick={() => choice?.type === 'bomb' ? void send({ type: 'bomb', rank: cardRank(card) as Rank }) : toggle(card)} />)}
       </div>
       {valid.length > 1 && <label className="setting-field declaration">出し方を選ぶ
         <select aria-label="出し方を選ぶ" value={selectedMove} onChange={event => setSelection({ key, cards, move: event.currentTarget.value })}>
