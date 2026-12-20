@@ -1,9 +1,10 @@
 export const ruleDetails = {
   wild: ['ジョーカーの代用', '同じ数字の組や階段の不足分を補います。単体では常に最強です。'],
   stairs: ['階段', '同じマークで連続する3枚以上。同じ枚数で最も弱い札を比べます。'],
+  stairEffects: ['階段でも数字の効果を発動', '階段に含まれる実札の5・7・8・9・10・J・Qに、オンにした効果を適用します。代用ジョーカーは対象外です。'],
   throughPass: ['スルーパス', 'パスした後、別の人が出したら同じ場でも再び出せます。'],
   revolution: ['革命・革命返し', '同じ数字4枚以上で強さを反転。もう一度出ると元に戻ります。'],
-  eightCut: ['8切り', '8だけの出しで場を流します。8の代用ジョーカーは有効で、階段の8は対象外です。'],
+  eightCut: ['8切り', '8だけの出しで場を流します。階段でも数字の効果を発動する設定なら、階段の実札の8でも流れます。'],
   spadeThree: ['スペ3返し', 'ジョーカー単体に♠3単体を出すと、縛りに関係なく流れます。'],
   suitLock: ['スート縛り', '2手続けて同じマークの構成なら、場が流れるまで同じ構成で出します。'],
   foul: ['反則上がり', '通常時の2、革命中の3、ジョーカー、8切り、♠3単体で出し切ると、発生順に下位になります。11バックは判定に含めません。'],
@@ -62,6 +63,7 @@ export function disabledRules(rules: Rules): Partial<Record<RuleKey, string>> {
     reason.sixCards = 'ジョーカーの代用が必要です。';
   }
   if (!rules.stairs || !rules.revolution) reason.stairRevolution = '階段と革命が必要です。';
+  if (!rules.stairs) reason.stairEffects = '階段が必要です。';
   if (!rules.suitLock || !rules.numberLock) reason.strictLock = 'スート縛りと数字縛りが必要です。';
   if (!rules.eightCut) reason.fourStop = '8切りが必要です。';
   return reason;

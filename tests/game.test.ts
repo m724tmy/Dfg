@@ -386,13 +386,60 @@ describe('ローカルルール', () => {
     expect(next.pending).toBeNull();
     expect(next.direction).toBe(1);
   });
+  it('最後のQで上がっても、残る相手が1人なら2枚目のボンバーを選択できる', () => {
+    let game = play(fixture([['S12', 'H12'], ['H15'], ['D15'], ['C5', 'C15']], { queenBomb: true }), 0, ['S12', 'H12']);
+    expect(game.finished).toEqual([0]);
+    game = apply(game, 0, { type: 'bomb', rank: 15 });
+    expect(game.results).toBeNull();
+    expect(choiceFor(game, 0)).toMatchObject({ type: 'bomb', count: 1 });
+    expect(choiceFor(game, 3)).toBeNull();
+    game = apply(game, 0, { type: 'bomb', rank: 5 });
+    expect(game.results?.map(result => [result.seat, result.reason])).toEqual([[0, 'valid'], [1, 'valid'], [2, 'valid'], [3, 'valid']]);
+    expectConservation(game);
+  });
+  it.each([false, true])('7・8・9は7渡しの後に8切り。9リバース設定は %s', nineReverse => {
+    const rules = { stairs: true, stairEffects: true, sevenPass: true, eightCut: true, nineReverse };
+    let game = play(fixture([['S7', 'S8', 'S9', 'S10', 'S11'], ...defaultHands.slice(1)], rules), 0, ['S7', 'S8', 'S9'], 'stair');
+    const recipient = nineReverse ? 3 : 1;
+    expect(choiceFor(game, 0)).toMatchObject({ type: 'seven', target: recipient });
+    expect(game.top?.cards).toEqual(['S7', 'S8', 'S9']);
+    game = apply(game, 0, { type: 'cards', cards: ['S10'] });
+    expect(game.hands[recipient]).toContain('S10');
+    expect(game.top).toBeNull();
+    expect(game.notices).toContain('8切り');
+    expect(game.turn).toBe(0);
+    expectConservation(game);
+  });
+  it('10・J・Qの階段は11バックを反映し、10捨てに続いて12ボンバーを処理する', () => {
+    const rules = { stairs: true, stairEffects: true, tenDiscard: true, jackBack: true, queenBomb: true };
+    let game = play(fixture([['S10', 'S11', 'S12', 'S13', 'S14'], ...defaultHands.slice(1)], rules), 0, ['S10', 'S11', 'S12'], 'stair');
+    expect(game.back).toBe(true);
+    expect(choiceFor(game, 0)).toMatchObject({ type: 'ten', count: 1 });
+    game = apply(game, 0, { type: 'cards', cards: ['S13'] });
+    expect(choiceFor(game, 0)).toMatchObject({ type: 'bomb', count: 1 });
+    game = apply(game, 0, { type: 'bomb', rank: 7 });
+    expect(game.hands.slice(1).flat().some(card => cardRank(card) === 7)).toBe(false);
+    expect(game.turn).toBe(1);
+    expectConservation(game);
+  });
+  it('ジョーカーが7やQを代用しても階段効果は発動しない', () => {
+    const rules = { stairs: true, stairEffects: true, sevenPass: true, queenBomb: true };
+    const seven = play(fixture([['S6', 'JK1', 'S8', 'S10'], ...defaultHands.slice(1)], rules), 0, ['S6', 'JK1', 'S8'], 'stair');
+    expect(seven.pending).toBeNull();
+    const queen = play(fixture([['S11', 'JK1', 'S13', 'S10'], ...defaultHands.slice(1)], rules), 0, ['S11', 'JK1', 'S13'], 'stair');
+    expect(queen.pending).toBeNull();
+  });
+  it('5のある階段で次の席をスキップする', () => {
+    const game = play(fixture([['S5', 'S6', 'S7', 'S9'], ...defaultHands.slice(1)], { stairs: true, stairEffects: true, fiveSkip: true }), 0, ['S5', 'S6', 'S7'], 'stair');
+    expect(game.turn).toBe(2);
+  });
   it('無効な設定を正規化し、依存関係の理由を返す', () => {
     const rules = { ...federation, jokers: 0 as const, stairs: false, eightCut: false, fourStop: true, strictLock: true, stairRevolution: true };
     const disabled = disabledRules(rules);
     expect(disabled.spadeThree).toContain('ジョーカー');
     expect(disabled.fourStop).toContain('8切り');
     const normalized = normalizeRules(rules);
-    for (const key of ['spadeThree', 'wild', 'fourStop', 'strictLock', 'stairRevolution', 'jokerPair', 'sixCards', 'strongestStair'] as const) {
+    for (const key of ['spadeThree', 'wild', 'fourStop', 'strictLock', 'stairRevolution', 'stairEffects', 'jokerPair', 'sixCards', 'strongestStair'] as const) {
       expect(normalized[key]).toBe(false);
     }
   });

@@ -354,6 +354,10 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
           pickCards?.type === 'seven' ? `7渡し · ${targetName} に渡す札を ${pickCards.count} 枚選んでください。` :
           `10捨て · 捨てる札を ${pickCards?.count} 枚選んでください。`}
       </div>}
+      {choice?.type === 'bomb' && <div className="bomb-choices" role="group" aria-label="12ボンバーで指定する数字">
+        {choice.ranks.map((rank: Rank) =>
+          <button key={rank} className="secondary" disabled={disabled} onClick={() => void send({ type: 'bomb', rank })}>{rankLabel(rank)}</button>)}
+      </div>}
       <div className="hand-cards" data-testid="hand-cards">
         {view.hand.map(card => <PlayingCard key={card} card={card} selected={cards.includes(card)}
           disabled={disabled || !choice || choice.type === 'bomb' || !!pickCards && !pickCards.cards.includes(card)} onClick={() => toggle(card)} />)}
@@ -362,8 +366,7 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
         <select aria-label="出し方を選ぶ" value={selectedMove} onChange={event => setSelection({ key, cards, move: event.currentTarget.value })}>
           <option value="">選択してください</option>{valid.map(item => <option value={item.id} key={item.id}>{moveLabel(item)}</option>)}
         </select></label>}
-      {choice?.type === 'bomb' ? <div className="bomb-choices">{choice.ranks.map((rank: Rank) =>
-        <button key={rank} className="secondary" disabled={disabled} onClick={() => void send({ type: 'bomb', rank })}>{rankLabel(rank)}</button>)}</div> :
+      {choice?.type !== 'bomb' &&
         <div className="hand-actions">
           <span className="selection-message" role="status">{message}</span>
           {(!choice || choice.type === 'turn' || pickCards?.type === 'four') && <button className="secondary" disabled={disabled || !(choice?.type === 'turn' && choice.canPass || pickCards?.type === 'four')}

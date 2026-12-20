@@ -14,6 +14,14 @@ type Pending =
   | { type: 'bomb'; actor: Seat; count: number; chosen: Rank[] }
   | { type: 'four'; actor: Seat; cutter: Seat; queue: Seat[] };
 
+type PlayEffects = {
+  actor: Seat;
+  choices: { type: 'seven' | 'ten' | 'bomb'; count: number }[];
+  eight: boolean;
+  cut: string | false | undefined;
+  skip: number;
+};
+
 export type Game = {
   rules: Rules;
   hands: Card[][];
@@ -38,6 +46,7 @@ export type Game = {
   results: Placement[] | null;
   exchanges: Exchange[] | null;
   pending: Pending | null;
+  playEffects?: PlayEffects;
   notices: string[];
 };
 
@@ -174,19 +183,27 @@ function updateLocks(game: Game, move: Move, reversed: boolean) {
   }
 }
 
+function countsForEffects(rules: Rules, move: Move, rank: Rank): number {
+  if (move.kind === 'stair' && !rules.stairEffects) return 0;
+  return move.cards.filter(card => cardRank(card) === rank).length;
+}
+
+function cutsWithEight(rules: Rules, move: Move): boolean {
+  return rules.eightCut && (move.kind === 'group' ? move.ranks[0] === 8 : countsForEffects(rules, move, 8) > 0);
+}
+
 export function isFoul(game: Game, move: Move): boolean {
   return game.rules.foul && (
     move.cards.some(card => isJoker(card) || cardRank(card) === (game.revolution ? 3 : 15)) ||
-    (game.rules.eightCut && move.kind === 'group' && move.ranks[0] === 8) ||
+    cutsWithEight(game.rules, move) ||
     (move.cards.length === 1 && move.cards[0] === 'S3')
   );
 }
 
 function play(game: Game, seat: Seat, move: Move) {
   const reversed = effectiveReverse(game.revolution, game.back);
-  const eight = game.rules.eightCut && move.kind === 'group' && move.ranks[0] === 8;
   const foul = isFoul(game, move);
-  const natural = (rank: Rank) => move.kind === 'group' ? move.cards.filter(card => cardRank(card) === rank).length : 0;
+  const natural = (rank: Rank) => countsForEffects(game.rules, move, rank);
   updateLocks(game, move, reversed);
   playToTable(game, seat, move.cards, moveLabel(move));
   game.top = move;
@@ -212,39 +229,54 @@ function play(game: Game, seat: Seat, move: Move) {
     (game.rules.jokerPair && move.kind === 'group' && move.cards.length === 2 && move.ranks[0] === 16 && 'ジョーカーペア') ||
     (game.rules.sixCards && move.kind === 'group' && move.cards.length === 6 && 'シックスカード');
 
+  const choices: PlayEffects['choices'] = [];
+  if (game.rules.sevenPass && natural(7)) choices.push({ type: 'seven', count: natural(7) });
+  if (game.rules.tenDiscard && natural(10)) choices.push({ type: 'ten', count: natural(10) });
+  if (game.rules.queenBomb && natural(12)) choices.push({ type: 'bomb', count: natural(12) });
+  game.playEffects = { actor: seat, choices, eight: cutsWithEight(game.rules, move), cut, skip: game.rules.fiveSkip ? natural(5) : 0 };
+  continuePlay(game);
+}
+
+function continuePlay(game: Game) {
+  const effects = game.playEffects!;
+  const { actor, choices, eight, cut, skip } = effects;
+  while (choices.length) {
+    const effect = choices.shift()!;
+    const target = orderedAfter(game, actor).find(other => isActive(game, other));
+    const handCount = game.hands[actor].length;
+    if (effect.type === 'seven' && handCount && target !== undefined) {
+      note(game, '7渡し');
+      game.pending = { type: 'seven', actor, count: Math.min(handCount, effect.count), target };
+      return;
+    }
+    if (effect.type === 'ten' && handCount) {
+      note(game, '10捨て');
+      game.pending = { type: 'ten', actor, count: Math.min(handCount, effect.count) };
+      return;
+    }
+    if (effect.type === 'bomb' && target !== undefined) {
+      note(game, '12ボンバー');
+      game.pending = { type: 'bomb', actor, count: effect.count, chosen: [] };
+      return;
+    }
+  }
+  delete game.playEffects;
   if (eight) {
     note(game, '8切り');
-    const queue = game.rules.fourStop ? orderedAfter(game, seat).filter(other => canRespond(game, other)) : [];
-    const [actor, ...rest] = queue;
-    if (actor !== undefined) {
-      game.pending = { type: 'four', actor, cutter: seat, queue: rest };
+    const queue = game.rules.fourStop ? orderedAfter(game, actor).filter(other => canRespond(game, other)) : [];
+    const [responder, ...rest] = queue;
+    if (responder !== undefined) {
+      game.pending = { type: 'four', actor: responder, cutter: actor, queue: rest };
       return;
     }
-    clearField(game, seat);
+    clearField(game, actor);
   } else if (cut) {
     note(game, cut === 'spadeThree' ? 'スペ3返し' : cut === 'sandstorm' ? '砂嵐' : cut);
-    clearField(game, seat);
+    clearField(game, actor);
   } else {
-    const count = Math.min(handCount, natural(7));
-    const target = orderedAfter(game, seat).find(other => isActive(game, other));
-    if (game.rules.sevenPass && count && target !== undefined) {
-      note(game, '7渡し');
-      game.pending = { type: 'seven', actor: seat, count, target };
-      return;
-    }
-    if (game.rules.tenDiscard && handCount && natural(10)) {
-      note(game, '10捨て');
-      game.pending = { type: 'ten', actor: seat, count: Math.min(handCount, natural(10)) };
-      return;
-    }
-    if (game.rules.queenBomb && natural(12) && target !== undefined) {
-      note(game, '12ボンバー');
-      game.pending = { type: 'bomb', actor: seat, count: natural(12), chosen: [] };
-      return;
-    }
-    const skip = game.rules.fiveSkip ? natural(5) : 0;
     if (skip) note(game, `5スキップ × ${skip}`);
-    advance(game, seat, skip);
+    advance(game, actor, skip);
+    return;
   }
   settle(game);
 }
@@ -322,16 +354,20 @@ function resolvePending(game: Game, seat: Seat, action: GameAction) {
     }
     for (const other of losers) finish(game, other);
     note(game, `12ボンバー：${rankLabel(action.rank)}`);
-    if (pending.count > 1 && seats.filter(other => isActive(game, other)).length > 1) {
+    if (pending.count > 1 && orderedAfter(game, seat).some(other => isActive(game, other))) {
       game.pending = { ...pending, count: pending.count - 1, chosen: [...pending.chosen, action.rank] };
-    } else advance(game, seat);
+    } else {
+      continuePlay(game);
+      return;
+    }
   } else if (action.type === 'cards') {
     takeCards(game, seat, action.cards);
     if (pending.type === 'seven') {
       game.hands[pending.target] = sortCards(game.hands[pending.target].concat(action.cards));
     } else game.archive.push(...action.cards);
     if (!game.hands[seat].length) finish(game, seat);
-    advance(game, seat);
+    continuePlay(game);
+    return;
   }
   settle(game);
 }

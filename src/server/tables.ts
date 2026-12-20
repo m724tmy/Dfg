@@ -40,6 +40,7 @@ const normalizedName = z.string().max(80).transform(name => name.trim().normaliz
 const nameSchema = z.strictObject({ name: normalizedName });
 const ruleSchema = z.strictObject({
   ...Object.fromEntries(ruleKeys.map(key => [key, z.boolean()])) as Record<RuleKey, z.ZodBoolean>,
+  stairEffects: z.boolean().default(false),
   jokers: z.union([z.literal(0), z.literal(1), z.literal(2)]),
 });
 const boardSettings = z.strictObject({
