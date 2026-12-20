@@ -459,3 +459,13 @@ it('連盟と全ローカル効果を含む設定で、各ゲームの全札と�
     fullGame(next, seed);
   }
 });
+
+it('プリセットでも12ボンバーが有効で、Qを出すと数字選択になる', () => {
+  expect(basic.queenBomb).toBe(true);
+  expect(federation.queenBomb).toBe(true);
+  const game = play(fixture([['S12', 'S5'], ['H5', 'H6'], ['D5', 'D7'], ['C9', 'C10']]), 0, ['S12']);
+  expect(choiceFor(game, 0)).toMatchObject({ type: 'bomb', count: 1 });
+  const next = apply(game, 0, { type: 'bomb', rank: 5 });
+  expect(next.hands[1]).toEqual(['H6']);
+  expect(next.hands[2]).toEqual(['D7']);
+});

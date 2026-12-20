@@ -32,10 +32,11 @@ export type Preset = 'basic' | 'federation';
 export type Settings = { preset: Preset | 'custom'; base: Preset; rules: Rules };
 export const ruleKeys = Object.keys(ruleDetails) as RuleKey[];
 export const presetNames = { basic: '基本', federation: '連盟4人制ベース', custom: 'カスタム' } satisfies Record<Settings['preset'], string>;
-const basicEnabled = new Set<RuleKey>(['wild', 'revolution', 'eightCut']);
+const basicEnabled = new Set<RuleKey>(['wild', 'revolution', 'eightCut', 'queenBomb']);
 const federationEnabled = new Set<RuleKey>([
   ...basicEnabled, 'stairs', 'spadeThree', 'suitLock', 'foul', 'downfall', 'exchange',
-  'strongestStair', 'jokerPair', 'sixCards',
+  'strongestStair', 'jokerPair', 'sixCards', 'fiveSkip', 'sevenPass', 'nineReverse',
+  'tenDiscard', 'jackBack',
 ]);
 
 export function presetRules(preset: Preset): Rules {
