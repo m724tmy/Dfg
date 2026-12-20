@@ -383,3 +383,6 @@
 .turn-banner.mine { border-color: #57cc6a; box-shadow: 0 0 34px #57cc6aaa; animation: bomb-pulse .8s ease-in-out infinite; }
 .opponent.acting .nameplate { outline: 3px solid #57cc6a; box-shadow: 0 0 30px #57cc6abb; transform: scale(1.12); }
 .opponent.acting .portrait { animation-duration: .55s; }
+
+.effect-media { width: min(480px, 88vw); max-height: 62vh; object-fit: contain; border-radius: 18px; box-shadow: 0 0 40px #9c3a58cc; }
+.effect-overlay { animation-duration: 3s; }

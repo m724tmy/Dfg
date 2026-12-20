@@ -9,6 +9,28 @@ import { useRoom } from './connection.js';
 import { useTurnSound, type TurnSound } from './turn-sound.js';
 import winVideo from './win.webm';
 import loserMusic from './loser.mp3';
+import fxKakumei from './effects/kakumei.webp';
+import fxBomb from './effects/bomb.webp';
+import fxDaifumin from './effects/daifumin.webp';
+import fxStair from './effects/stair.webp';
+import fxSkip from './effects/skip.webp';
+import fxJoker from './effects/joker.webm';
+import fxBack from './effects/back.webm';
+import fxTen from './effects/ten.webm';
+import fxEight from './effects/eight.webm';
+import fxSeven from './effects/seven.webm';
+
+const effectMedia: [RegExp, string][] = [
+  [/^12ボンバー/, fxBomb],
+  [/階段革命/, fxStair],
+  [/革命/, fxKakumei],
+  [/^8切り/, fxEight],
+  [/^7渡し/, fxSeven],
+  [/^10捨て/, fxTen],
+  [/^5スキップ/, fxSkip],
+  [/^11バック/, fxBack],
+  [/都落ち/, fxDaifumin],
+];
 import { PlayingCard } from './PlayingCard.js';
 import { SeatPortrait } from './SeatPortrait.js';
 import './style.css';
@@ -316,25 +338,33 @@ const effectArt: [RegExp, string, string][] = [
 
 function EffectOverlay({ view }: { view: RoomView }) {
   const notice = view.notices.at(-1);
+  const fieldCards = view.field?.cards ?? [];
+  const special = fieldCards.some(card => card.startsWith('JK')) ? 'ジョーカー'
+    : view.field?.label.startsWith('階段') ? '階段' : null;
+  const trigger = notice && (effectArt.some(([pattern]) => pattern.test(notice))) ? notice : special;
   const [shown, setShown] = useState<{ key: string; notice: string } | null>(null);
   const seen = useRef('');
   useEffect(() => {
-    if (!notice) return;
-    const key = `${view.revision}/${notice}`;
+    if (!trigger) return;
+    const key = `${view.revision}/${trigger}`;
     if (seen.current === key) return;
     seen.current = key;
-    if (!effectArt.some(([pattern]) => pattern.test(notice))) return;
-    setShown({ key, notice });
-    const timer = setTimeout(() => setShown(current => current?.key === key ? null : current), 1500);
+    setShown({ key, notice: trigger });
+    const timer = setTimeout(() => setShown(current => current?.key === key ? null : current), 3000);
     return () => clearTimeout(timer);
-  }, [notice, view.revision]);
+  }, [trigger, view.revision]);
   if (!shown) return null;
-  const [, art, kind] = effectArt.find(([pattern]) => pattern.test(shown.notice))!;
-  return <div key={shown.key} className={`effect-overlay ${kind}`} aria-hidden="true">
-    <div className="effect-art">{art}</div>
+  const media = shown.notice === 'ジョーカー' ? fxJoker
+    : shown.notice === '階段' ? fxStair
+    : effectMedia.find(([pattern]) => pattern.test(shown.notice))?.[1];
+  const fallback = effectArt.find(([pattern]) => pattern.test(shown.notice));
+  return <div key={shown.key} className={`effect-overlay ${fallback?.[2] ?? ''}`} aria-hidden="true">
+    {media
+      ? media.endsWith('.webm')
+        ? <video className="effect-media" src={media} autoPlay muted playsInline />
+        : <img className="effect-media" src={media} alt="" />
+      : <div className="effect-art">{fallback?.[1]}</div>}
     <div className="effect-label">{shown.notice}</div>
-    {kind === 'fx-bomb' && <div className="effect-particles">{Array.from({ length: 14 }, (_, i) =>
-      <i key={i} style={{ '--angle': `${i * 26}deg` } as CSSProperties} />)}</div>}
   </div>;
 }
 
@@ -419,6 +449,10 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
     <EffectOverlay view={view} />
     <WinOverlay view={view} />
     <video src={winVideo} preload="auto" muted playsInline aria-hidden="true" style={{ display: 'none' }} />
+    {[fxJoker, fxBack, fxTen, fxEight, fxSeven].map(src =>
+      <video key={src} src={src} preload="auto" muted playsInline aria-hidden="true" style={{ display: 'none' }} />)}
+    {[fxKakumei, fxBomb, fxDaifumin, fxStair, fxSkip].map(src =>
+      <img key={src} src={src} alt="" aria-hidden="true" style={{ display: 'none' }} />)}
     {current && <div className={`turn-banner${yourTurn ? ' mine' : ''}`} aria-live="polite">
       <SeatPortrait seat={current.seat} />
       <strong>{yourTurn ? '🔥 あなたの番！' : `${current.name} の番`}</strong>
