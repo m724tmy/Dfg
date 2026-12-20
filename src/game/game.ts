@@ -346,7 +346,7 @@ function resolvePending(game: Game, seat: Seat, action: GameAction) {
     }
   } else if (pending.type === 'bomb' && action.type === 'bomb') {
     const losers: Seat[] = [];
-    for (const other of orderedAfter(game, seat).filter(candidate => isActive(game, candidate))) {
+    for (const other of [seat, ...orderedAfter(game, seat)].filter(candidate => isActive(game, candidate))) {
       const discarded = game.hands[other].filter(card => cardRank(card) === action.rank);
       takeCards(game, other, discarded);
       game.archive.push(...discarded);

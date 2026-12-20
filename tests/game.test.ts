@@ -378,6 +378,14 @@ describe('ローカルルール', () => {
       expectConservation(game);
     }
   });
+  it('12ボンバーは出した本人の札も捨てる', () => {
+    let game = fixture([['S12', 'H5', 'S6'], ['D5', 'H3'], ['D4'], ['C4']], { queenBomb: true });
+    game = play(game, 0, ['S12']);
+    game = apply(game, 0, { type: 'bomb', rank: 5 });
+    expect(game.hands[0]).toEqual(['S6']);
+    expect(game.hands[1]).toEqual(['H3']);
+    expectConservation(game);
+  });
   it('代用ジョーカー・階段の数字ではローカル効果を起動しない', () => {
     const game = fixture([['S6', 'S7', 'S8', 'S9', 'JK1'], ...defaultHands.slice(1)], {
       stairs: true, sevenPass: true, nineReverse: true, tenDiscard: true, queenBomb: true,
