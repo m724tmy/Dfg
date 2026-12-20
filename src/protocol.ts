@@ -45,6 +45,7 @@ export type RoomView = {
   suitLock: Suit[] | null;
   numberLock: boolean;
   notices: string[];
+  finishedOrder: Seat[];
   results: Placement[] | null;
 };
 export interface ClientEvents {

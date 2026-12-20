@@ -105,6 +105,7 @@ function viewFor(room: Room, you: Seat): RoomView {
     revolution: game?.revolution ?? false, back: game?.back ?? false, direction: game?.direction ?? 1,
     suitLock: game?.suitLock ?? null, numberLock: game?.numberLock ?? false,
     notices: game?.notices ?? [],
+    finishedOrder: game ? [...game.finished, ...game.fouls, ...(game.fallen === null ? [] : [game.fallen])] : [],
     results: motion ? null : game?.results ?? null,
   };
 }

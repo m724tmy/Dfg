@@ -372,21 +372,34 @@ const effectArt: [RegExp, string, string][] = [
 
 function EffectOverlay({ view }: { view: RoomView }) {
   const notice = view.notices.at(-1);
-  const fieldCards = view.field?.cards ?? [];
-  const special = fieldCards.some(card => card.startsWith('JK')) ? 'ジョーカー'
+  const noticeKey = notice ? `n${view.notices.length}/${notice}` : null;
+  const fieldKey = view.field ? `${view.field.seat}:${view.field.cards.join(',')}` : null;
+  const special = view.field?.cards.some(card => card.startsWith('JK')) ? 'ジョーカー'
     : view.field?.label.startsWith('階段') ? '階段' : null;
-  const trigger = notice && (effectArt.some(([pattern]) => pattern.test(notice))) ? notice : special;
   const [shown, setShown] = useState<{ key: string; notice: string } | null>(null);
-  const seen = useRef('');
+  const seenNotice = useRef<string | null>(null);
+  const seenField = useRef<string | null>(null);
   useEffect(() => {
-    if (!trigger) return;
-    const key = `${view.revision}/${trigger}`;
-    if (seen.current === key) return;
-    seen.current = key;
-    setShown({ key, notice: trigger });
-    const timer = setTimeout(() => setShown(current => current?.key === key ? null : current), 3000);
-    return () => clearTimeout(timer);
-  }, [trigger, view.revision]);
+    // Notice effects fire once, when a new notice is appended.
+    if (notice && noticeKey && seenNotice.current !== noticeKey) {
+      const first = seenNotice.current === null && view.notices.length > 1;
+      seenNotice.current = noticeKey;
+      if (!first && effectArt.some(([pattern]) => pattern.test(notice))) {
+        setShown({ key: noticeKey, notice });
+        const timer = setTimeout(() => setShown(current => current?.key === noticeKey ? null : current), 3000);
+        return () => clearTimeout(timer);
+      }
+    }
+    // Joker / stair fire once, when that exact play lands on the field.
+    if (special && fieldKey && seenField.current !== fieldKey) {
+      seenField.current = fieldKey;
+      if (!notice || !effectArt.some(([pattern]) => pattern.test(notice))) {
+        setShown({ key: fieldKey, notice: special });
+        const timer = setTimeout(() => setShown(current => current?.key === fieldKey ? null : current), 3000);
+        return () => clearTimeout(timer);
+      }
+    }
+  }, [notice, noticeKey, special, fieldKey, view.notices.length]);
   if (!shown) return null;
   const media = shown.notice === 'ジョーカー' ? fxJoker
     : shown.notice === '階段' ? fxStair
@@ -415,7 +428,8 @@ function WinOverlay({ view }: { view: RoomView }) {
     return () => clearTimeout(timer);
   }, [key]);
   if (!shown) return null;
-  const latest = finished.at(-1);
+  const latestSeat = view.finishedOrder.at(-1);
+  const latest = view.seats.find(player => player.seat === latestSeat);
   return <div className="win-overlay" aria-hidden="true">
     <video src={winVideo} autoPlay muted playsInline />
     <div className="effect-label">{latest ? `${latest.name} 上がり！` : '上がり！'}</div>
