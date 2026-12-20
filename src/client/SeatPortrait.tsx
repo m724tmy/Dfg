@@ -1,35 +1,38 @@
 import type { Seat } from '../game/game.js';
 
-// The same portrait follows a seat as the table rotates for each player.
+// Erotic icon set: the same icon follows a seat as the table rotates for each player.
+// Seat 0: lips, seat 1: flaming heart, seat 2: cherries, seat 3: bunny ears + bow tie.
 export function SeatPortrait({ seat }: { seat: Seat }) {
   return <svg viewBox="0 0 64 64" aria-hidden="true" className="portrait">
-    <circle cx="32" cy="32" r="32" fill={['#ffce82', '#b5ded3', '#b8ceed', '#f2b4a1'][seat]} />
+    <circle cx="32" cy="32" r="32" fill={['#3d0a24', '#2b0a1e', '#1e0a2b', '#0d0d1a'][seat]} />
     {seat === 0 && <>
-      <path fill="#e17a35" d="M7 41 9 9 25 20Q32 18 39 20L55 9 57 41Q56 56 32 61Q8 56 7 41" />
-      <path fill="#804233" d="m13 17 8 6-9 6zm38 0-8 6 9 6z"/>
-      <path fill="#fff2d9" d="M6 37Q23 34 32 47Q41 34 58 37Q60 53 32 61Q4 53 6 37" />
-      <path fill="#bc5128" d="m25 20 3 8 2-9h4l2 9 3-8"/>
+      <path fill="#e0115f" d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z" />
+      <path fill="#ff5c8a" d="M14 29c5-4 12-4 18 1 6-5 13-5 18-1-5 2-8 5-10 8-2 4-5 6-8 6s-6-2-8-6c-2-3-5-6-10-8Z" />
+      <path fill="none" stroke="#7a0c3a" strokeWidth="2" strokeLinecap="round" d="M10 28c7 4 14 6 22 6s15-2 22-6" />
+      <ellipse cx="24" cy="24" rx="5" ry="2.4" fill="#ffb3c8" opacity=".8" transform="rotate(-18 24 24)" />
     </>}
     {seat === 1 && <>
-      <path fill="#fff9ed" d="M15 31C-4-5 23-11 26 23H38C41-11 68-5 49 31Q68 59 32 60Q-4 59 15 31"/>
-      <path fill="none" stroke="#f5afa1" strokeWidth="5" strokeLinecap="round" d="m15 10 5 14m29-14-5 14"/>
-      <path stroke="#f5afa1" strokeLinecap="round" strokeWidth="5" d="M15 45H19M45 45H49"/>
+      <path fill="#ff7b00" d="M32 4c3 8-6 11-6 18 0 4 3 6 6 6s6-2 6-6c0-3-2-5-2-8 5 4 8 9 8 15 0 8-6 13-12 13S20 37 20 29c0-10 9-14 12-25Z" opacity=".9" />
+      <path fill="#e0115f" d="M32 54C18 43 13 35 13 28c0-6 4-10 10-10 4 0 7 2 9 5 2-3 5-5 9-5 6 0 10 4 10 10 0 7-5 15-19 26Z" />
+      <ellipse cx="23" cy="27" rx="4" ry="2.2" fill="#ffb3c8" opacity=".85" transform="rotate(-24 23 27)" />
     </>}
     {seat === 2 && <>
-      {[14, 50].map(x => <g key={x}><circle cx={x} cy="21" r="11" fill="#91583b"/><circle cx={x} cy="21" r="6.5" fill="#663d31"/></g>)}
-      <ellipse cx="32" cy="38" rx="25" ry="23" fill="#af7148"/>
-      <ellipse cx="32" cy="46" rx="14" ry="11" fill="#ffe4ba"/>
+      <path fill="none" stroke="#3f9e4d" strokeWidth="3" strokeLinecap="round" d="M40 8C34 18 28 26 22 34M40 8c3 10 4 18 3 27" />
+      <path fill="#57cc6a" d="M40 8c6-5 14-5 18-1-3 6-10 9-18 5Z" />
+      <circle cx="21" cy="44" r="13" fill="#c9184a" />
+      <circle cx="44" cy="46" r="12" fill="#e0115f" />
+      <ellipse cx="16" cy="39" rx="4" ry="2.4" fill="#ffb3c8" opacity=".9" transform="rotate(-24 16 39)" />
+      <ellipse cx="39" cy="41" rx="3.6" ry="2.2" fill="#ffb3c8" opacity=".9" transform="rotate(-24 39 41)" />
     </>}
     {seat === 3 && <>
-      <path fill="#29344b" d="M7 41 10 8 26 19H38L54 8 57 41Q57 60 32 60Q7 60 7 41"/>
-      <path fill="#fff7df" d="M32 28C35 43 42 39 49 50Q46 60 32 60Q18 60 15 50C22 39 29 43 32 28"/>
-      <path stroke="#f6dbad" strokeWidth="1.5" d="m2 41 16 2M3 48l15-2m28-3 16-2m-16 5 15 2"/>
+      <path fill="#1a1a2e" stroke="#ff5c8a" strokeWidth="2" d="M22 34C14 22 13 8 18 3c6 3 9 16 9 29Zm20 0c8-12 9-26 4-31-6 3-9 16-9 29Z" />
+      <path fill="#ff8fab" d="M21 28c-4-8-5-17-3-21 3 3 5 11 6 20Zm22 0c4-8 5-17 3-21-3 3-5 11-6 20Z" />
+      <ellipse cx="32" cy="42" rx="17" ry="15" fill="#f7e8ee" />
+      <path fill="#111" d="M32 52l-9-5v10Zm0 0 9-5v10Z" />
+      <circle cx="32" cy="52" r="2.6" fill="#e0115f" />
+      <ellipse cx="25" cy="40" rx="2.4" ry="3.4" fill="#251c22" />
+      <ellipse cx="39" cy="40" rx="2.4" ry="3.4" fill="#251c22" />
+      <path fill="#e0115f" d="M28 47q4-3 8 0-1 4-4 4t-4-4Z" />
     </>}
-    {[22, 42].map(x => <g key={x}>
-      {seat === 3 && <circle cx={x} cy="36" r="6" fill="#ffd467"/>}
-      <ellipse cx={x} cy="36" rx="2.8" ry="3.6" fill="#251c22"/><circle cx={x - .8} cy="34.8" r=".9" fill="white"/>
-    </g>)}
-    <path fill="#322029" d="M28 43Q32 41 36 43Q36 46 32 47Q28 46 28 43"/>
-    <path stroke="#322029" fill="none" strokeWidth="1.7" strokeLinecap="round" d="M32 46Q32 52 27 49M32 46Q32 52 37 49"/>
   </svg>;
 }
