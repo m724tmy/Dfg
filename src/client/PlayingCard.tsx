@@ -93,11 +93,11 @@ function Face({ card }: { card: Card }) {
   </svg>;
 }
 
-export function PlayingCard({ card, selected, onClick, disabled, decor }: {
-  card: Card; selected?: boolean; onClick?: () => void; disabled?: boolean; decor?: boolean;
+export function PlayingCard({ card, selected, onClick, disabled, decor, eligible }: {
+  card: Card; selected?: boolean; onClick?: () => void; disabled?: boolean; decor?: boolean; eligible?: boolean;
 }) {
   const red = card[0] === 'H' || card[0] === 'D' || card === 'JK2';
-  const className = red ? 'card red' : 'card';
+  const className = (red ? 'card red' : 'card') + (eligible === undefined ? '' : eligible ? ' eligible' : ' ineligible');
   return onClick
     ? <button className={className} type="button" aria-pressed={!!selected} aria-label={cardLabel(card)}
         data-card={card} disabled={disabled} onClick={onClick}><Face card={card} /></button>

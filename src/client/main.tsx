@@ -338,6 +338,15 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
   const valid = choice?.type === 'turn' ? choice.moves.filter(move => move.cards.length === cards.length && move.cards.every(card => cards.includes(card))) : [];
   const move = valid.find(item => item.id === selectedMove) ?? (valid.length === 1 ? valid[0] : undefined);
   const pickCards = choice && 'cards' in choice ? choice : null;
+  const eligible = (card: Card): boolean | undefined => {
+    if (!choice) return undefined;
+    if (choice.type === 'bomb') return choice.ranks.includes(cardRank(card) as Rank);
+    if (pickCards) return pickCards.cards.includes(card);
+    if (choice.type !== 'turn') return undefined;
+    if (cards.includes(card)) return true;
+    const wanted = [...cards, card];
+    return choice.moves.some(move => wanted.every(item => move.cards.includes(item)));
+  };
   const handLimit = pickCards?.count ?? view.hand.length;
   const lowerRanks = pickCards?.type === 'exchange' && pickCards.lower
     ? pickCards.cards.map(cardRank).sort((a, b) => b - a).slice(0, handLimit) : null;
@@ -402,7 +411,7 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
           <button key={rank} className="secondary" disabled={disabled} onClick={() => void send({ type: 'bomb', rank })}>{rankLabel(rank)}</button>)}
       </div>}
       <div className="hand-cards" data-testid="hand-cards">
-        {view.hand.map(card => <PlayingCard key={card} card={card} selected={cards.includes(card)}
+        {view.hand.map(card => <PlayingCard key={card} card={card} selected={cards.includes(card)} eligible={eligible(card)}
           disabled={disabled || !choice || choice.type === 'bomb' && !choice.ranks.includes(cardRank(card) as Rank) || !!pickCards && !pickCards.cards.includes(card)}
           onClick={() => choice?.type === 'bomb' ? void send({ type: 'bomb', rank: cardRank(card) as Rank }) : toggle(card)} />)}
       </div>
@@ -452,13 +461,20 @@ function RoomPage({ path, onEnter, sound }: { path: string; onEnter: (code: stri
   const [rules, setRules] = useState(false);
   const online = status === 'connected';
   const latestSound = useRef<string | null>(null);
-  const cue = online && view?.phase === 'playing' && view.turn === view.you && view.choice
-    ? `${view.code}/${view.revision}` : null;
-  const { enabled, ready, play } = sound;
+  const cue = online && view?.phase === 'playing'
+    ? `${view.code}/${view.revision}/${view.turn}/${view.notices.at(-1) ?? ''}/${view.field?.cards.join(',') ?? ''}` : null;
+  const { enabled, ready, play, playNotice, playCourt } = sound;
   useEffect(() => {
-    if (!cue || cue === latestSound.current) return;
-    if (!enabled || (ready && play())) latestSound.current = cue;
-  }, [cue, enabled, ready, play]);
+    if (!cue || cue === latestSound.current || !view) return;
+    if (!enabled) { latestSound.current = cue; return; }
+    if (!ready) return;
+    const notice = view.notices.at(-1);
+    const court = view.field?.cards.map(cardRank).find(rank => rank === 12 || rank === 13);
+    if (notice && playNotice(notice)) { /* power-card sound */ }
+    else if (court) playCourt(court);
+    else if (view.turn !== null) play(view.turn);
+    latestSound.current = cue;
+  }, [cue, enabled, ready, play, playNotice, playCourt, view]);
   let content;
   if (view) {
     content = view.phase === 'lobby' ? <Lobby view={view} online={online} busy={sending} send={send} /> :

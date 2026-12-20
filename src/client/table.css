@@ -366,3 +366,7 @@
 @keyframes fx-zoom { 0% { transform: scale(4) rotate(-12deg); opacity: 0; } 60% { transform: scale(.92) rotate(3deg); opacity: 1; } 100% { transform: scale(1); } }
 .fx-skip .effect-art, .fx-trash .effect-art, .fx-spade .effect-art, .fx-clear .effect-art { animation: fx-zoom .55s ease-out both; }
 @media (prefers-reduced-motion: reduce) { .effect-overlay, .effect-art, .effect-particles i { animation: none; } }
+
+.hand-cards .card.eligible { box-shadow: 0 0 0 2px #57cc6a, 0 0 18px #57cc6a99, 0 4px 8px #00100e52; }
+.hand-cards .card.ineligible { opacity: .45; filter: saturate(.4); }
+@media (prefers-reduced-motion: reduce) { .hand-cards .card.eligible { animation: none; } }
