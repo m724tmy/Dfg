@@ -1,6 +1,10 @@
 import { cardLabel, cardRank, cardSuit, rankLabel, type Card, type Suit } from '../game/cards.js';
 import kingArt from './court/king.webp';
 import queenArt from './court/queen.webp';
+import jokerArt from './court/joker.webp';
+import aceArt from './court/ace.webp';
+import twoArt from './court/two.webp';
+import jackArt from './court/jack.webp';
 
 // All faces use the same 100 × 146 coordinate system, including the two mirrored indices.
 const shapes: Record<Suit, string> = {
@@ -26,7 +30,6 @@ function Pips({ suit, number }: { suit: Suit; number: number }) {
 }
 
 const lipstick = '#9c3a58';
-const blush = '#c99aa8';
 
 
 // Muted pin-up silhouette for J/Q/Joker court faces.
@@ -34,7 +37,6 @@ function Silhouette({ variant }: { variant: 'queen' | 'jack' | 'jester' }) {
   const ink2 = '#1d151b';
   return <g>
     <rect x="18" y="8" width="64" height="130" rx="6" fill="#241a20" />
-    <rect x="18" y="8" width="64" height="130" rx="6" fill="none" stroke="#8a6a72" strokeWidth="1.2" />
     {variant === 'queen' && <path fill={ink2} d="M42 34C34 20 32 8 37 4c5 4 7 16 7 28Zm16 0c8-14 10-26 5-30-5 4-7 16-7 28Z" />}
     {variant === 'jack' && <path fill={ink2} d="M34 36Q30 18 50 16Q72 18 66 36L58 30Q50 34 42 30Z M62 20Q76 8 80 16Q70 26 64 28Z" />}
     {variant === 'jester' && <path fill={ink2} d="M36 38Q24 30 26 16Q38 22 42 30Q46 16 54 14Q58 22 60 30Q64 20 76 16Q78 30 66 38Q58 30 50 32Q42 30 36 38Z" />}
@@ -53,10 +55,9 @@ function Silhouette({ variant }: { variant: 'queen' | 'jack' | 'jester' }) {
 }
 
 function Court({ rank, suit }: { rank: number; suit: Suit }) {
-  if (rank >= 12) return <g>
-    <clipPath id="king-clip"><rect x="14" y="6" width="72" height="134" rx="7" /></clipPath>
-    <image href={rank === 13 ? kingArt : queenArt} x="14" y="6" width="72" height="134" preserveAspectRatio="xMidYMid slice" clipPath="url(#king-clip)" />
-    <rect x="14" y="6" width="72" height="134" rx="7" fill="none" stroke="#8a6a72" strokeWidth="1.2" />
+  if (rank >= 11) return <g>
+    <clipPath id="king-clip"><rect x="23" y="20" width="54" height="106" rx="7" /></clipPath>
+    <image href={rank === 13 ? kingArt : rank === 12 ? queenArt : jackArt} x="23" y="20" width="54" height="106" preserveAspectRatio="xMidYMid slice" clipPath="url(#king-clip)" />
     <g fill="currentColor"><Pip suit={suit} x={50} y={132} scale={.8} /></g>
   </g>;
   return <g>
@@ -66,7 +67,10 @@ function Court({ rank, suit }: { rank: number; suit: Suit }) {
 }
 
 function Jester({ red }: { red: boolean }) {
-  return <g opacity={red ? 1 : .88}><Silhouette variant="jester" /></g>;
+  return <g opacity={red ? 1 : .92}>
+    <clipPath id="joker-clip"><rect x="23" y="20" width="54" height="106" rx="7" /></clipPath>
+    <image href={jokerArt} x="23" y="20" width="54" height="106" preserveAspectRatio="xMidYMid slice" clipPath="url(#joker-clip)" />
+  </g>;
 }
 
 function Face({ card }: { card: Card }) {
@@ -83,11 +87,8 @@ function Face({ card }: { card: Card }) {
     <g opacity=".16" transform="translate(50 73) scale(1.5) translate(-32 -32)">
       <path fill={lipstick} d="M32 26C28 19 17 18 8 27c6 3 8 6 10 10 3 6 8 9 14 9s11-3 14-9c2-4 4-7 10-10-9-9-20-8-24-1Z" />
     </g>
-    {[[20, 18], [80, 18], [20, 128], [80, 128]].map(([x, y]) =>
-      <path key={x + '-' + y} fill={blush} opacity=".65" transform={`translate(${x} ${y}) scale(.55)`}
-        d="M0 10C-2 6-10 0-10-5A5.6 5.6 0 0 1 0-8A5.6 5.6 0 0 1 10-5C10 0 2 6 0 10Z" />)}
     {!suit ? <Jester red={card === 'JK2'} /> :
-      rank >= 11 && rank <= 13 ? <Court rank={rank} suit={suit} /> :
+      rank >= 11 && rank <= 13 ? <Court rank={rank} suit={suit} /> : rank >= 14 ? <g><clipPath id="ace-clip"><rect x="23" y="20" width="54" height="106" rx="7" /></clipPath><image href={rank === 15 ? twoArt : aceArt} x={rank === 15 ? 16 : 23} y={rank === 15 ? 38 : 20} width={rank === 15 ? 68 : 54} height={rank === 15 ? 68 : 106} preserveAspectRatio={rank === 15 ? "xMidYMid meet" : "xMidYMid slice"} clipPath="url(#ace-clip)" /></g> :
       <Pips suit={suit} number={rank > 13 ? rank - 13 : rank} />}
   </svg>;
 }
