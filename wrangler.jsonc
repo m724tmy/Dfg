@@ -1,0 +1,1 @@
+{"compatibility_date":"2026-12-19","containers":[{"class_name":"GameContainer","images":{"base":{"dockerfile":"./Dockerfile"}},"scheduling_policy":"durable_object"}],"durable_objects":{"bindings":[{"class_name":"GameContainer","name":"GAME"}]},"exports":{"GameContainer":{"storage":"sqlite","type":"durable-object"}},"main":"worker/index.ts","name":"daifugo-erotic"}
