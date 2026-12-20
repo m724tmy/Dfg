@@ -370,11 +370,11 @@ describe('ローカルルール', () => {
     expect(Boolean(game.pending)).toBe(queenBomb);
     if (queenBomb) {
       game = apply(game, 0, { type: 'bomb', rank: 15 });
-      expect(game.finished).toEqual([2, 1]);
+      expect(game.finished).toEqual([]);
       expect(applyGameAction(game, 0, { type: 'bomb', rank: 15 })).toBeNull();
       game = apply(game, 0, { type: 'bomb', rank: 5 });
-      expect(game.finished).toEqual([2, 1, 3]);
-      expect(game.results?.map(item => item.seat)).toEqual([2, 1, 3, 0]);
+      expect(game.finished).toEqual([3, 2, 1]);
+      expect(game.results?.map(item => item.seat)).toEqual([3, 2, 1, 0]);
       expectConservation(game);
     }
   });

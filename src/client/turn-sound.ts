@@ -69,15 +69,6 @@ export function useTurnSound() {
     return true;
   }, []);
 
-  // Funky per-player turn sounds: lips kiss, devil heart, cherry pops, bunny squeaks.
-  const play = useCallback((seat = 0) => {
-    if (seat === 1) { tone(196, 185, 0, .32, 'sawtooth', .09); tone(277, 262, 0, .32, 'sawtooth', .09); return tone(98, 92, 0, .36, 'square', .07); }
-    if (seat === 2) { tone(660, 924, 0, .12, 'triangle', .18); tone(880, 1232, .09, .12, 'triangle', .18); return tone(1320, 1848, .18, .14, 'triangle', .18); }
-    if (seat === 3) { tone(1600, 2400, 0, .09, 'sine', .15); tone(1600, 2400, .12, .09, 'sine', .15); return tone(2000, 3000, .24, .14, 'sine', .15); }
-    tone(900, 1800, 0, .12, 'sine', .17);
-    return tone(1400, 700, .13, .16, 'sine', .17);
-  }, [tone]);
-
   // Erotic synth moans: feminine = high breathy pitch bends, masculine = low grunts.
   const moan = useCallback((base: number, count: number, dur = .34) => {
     const audio = context.current;
@@ -110,6 +101,15 @@ export function useTurnSound() {
   const slap = useCallback((delay = 0) => {
     tone(320, 70, delay, .09, 'square', .14);
     return tone(1400, 500, delay, .05, 'triangle', .1);
+  }, [tone]);
+
+  // Four short animal sounds, one per player: cat, dog, cow, frog.
+  const play = useCallback((seat = 0) => {
+    if (seat === 1) { tone(420, 140, 0, .11, 'square', .16); return tone(420, 140, .16, .11, 'square', .16); } // dog bark x2
+    if (seat === 2) { tone(180, 120, 0, .42, 'sawtooth', .1); return tone(90, 70, 0, .42, 'triangle', .14); }     // cow moo
+    if (seat === 3) { tone(160, 90, 0, .09, 'square', .15); return tone(160, 90, .14, .09, 'square', .15); }    // frog ribbit
+    tone(760, 1180, 0, .14, 'sine', .18);                                                                          // cat meow
+    return tone(1180, 620, .14, .18, 'sine', .18);
   }, [tone]);
 
   const playNotice = useCallback((notice: string) => {

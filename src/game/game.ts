@@ -345,18 +345,20 @@ function resolvePending(game: Game, seat: Seat, action: GameAction) {
       else clearField(game, pending.cutter);
     }
   } else if (pending.type === 'bomb' && action.type === 'bomb') {
-    const losers: Seat[] = [];
-    for (const other of [seat, ...orderedAfter(game, seat)].filter(candidate => isActive(game, candidate))) {
-      const discarded = game.hands[other].filter(card => cardRank(card) === action.rank);
-      takeCards(game, other, discarded);
-      game.archive.push(...discarded);
-      if (!game.hands[other].length) losers.push(other);
-    }
-    for (const other of losers) finish(game, other);
-    note(game, `12ボンバー：${rankLabel(action.rank)}`);
-    if (pending.count > 1 && orderedAfter(game, seat).some(other => isActive(game, other))) {
-      game.pending = { ...pending, count: pending.count - 1, chosen: [...pending.chosen, action.rank] };
+    const chosen = [...pending.chosen, action.rank];
+    if (pending.count > 1) {
+      // Collect every rank first, then dispose from everyone at once.
+      game.pending = { ...pending, count: pending.count - 1, chosen };
     } else {
+      const losers: Seat[] = [];
+      for (const other of [seat, ...orderedAfter(game, seat)].filter(candidate => isActive(game, candidate))) {
+        const discarded = game.hands[other].filter(card => chosen.includes(cardRank(card) as Rank));
+        takeCards(game, other, discarded);
+        game.archive.push(...discarded);
+        if (!game.hands[other].length) losers.push(other);
+      }
+      for (const other of losers) finish(game, other);
+      note(game, `12ボンバー：${chosen.map(rankLabel).join('・')}`);
       continuePlay(game);
       return;
     }

@@ -345,13 +345,11 @@ function WinOverlay({ view }: { view: RoomView }) {
   const key = finished.map(player => player.seat).join(',');
   useEffect(() => {
     if (!key || seen.current === key) return;
-    const first = seen.current === '';
     seen.current = key;
-    if (first && view.revision > 1) return;
     setShown(key);
-    const timer = setTimeout(() => setShown(current => current === key ? null : current), 4000);
+    const timer = setTimeout(() => setShown(current => current === key ? null : current), 3000);
     return () => clearTimeout(timer);
-  }, [key, view.revision]);
+  }, [key]);
   if (!shown) return null;
   const latest = finished.at(-1);
   return <div className="win-overlay" aria-hidden="true">
@@ -406,6 +404,12 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
     setSelection({ key, cards: next, move: '' });
   }
 
+  useEffect(() => {
+    if (disabled || choice?.type !== 'turn' || choice.moves.length || !choice.canPass) return;
+    const timer = setTimeout(() => void send({ type: 'pass' }), 700);
+    return () => clearTimeout(timer);
+  }, [choice, disabled, send]);
+
   const message = motion ? '' : !choice ? (mine.exchangeReady ? '交換を確定済み' : playerStatus[mine.status] || '相手の操作を待っています') :
     !cards.length ? (choice.type === 'turn' && !choice.moves.length ? '出せる札がありません' : 'カードをタップして選択') :
     choice.type === 'turn' && !valid.length ? `${cards.length}枚選択 · この組み合わせは出せません` :
@@ -414,6 +418,11 @@ function GameTable({ view, online, busy, send }: { view: RoomView; online: boole
   return <main className={`match${yourTurn ? ' your-turn' : ''}`}>
     <EffectOverlay view={view} />
     <WinOverlay view={view} />
+    <video src={winVideo} preload="auto" muted playsInline aria-hidden="true" style={{ display: 'none' }} />
+    {current && <div className={`turn-banner${yourTurn ? ' mine' : ''}`} aria-live="polite">
+      <SeatPortrait seat={current.seat} />
+      <strong>{yourTurn ? '🔥 あなたの番！' : `${current.name} の番`}</strong>
+    </div>}
     {view.seats.filter(player => player.deadline).map(player =>
       <Notice key={player.seat}>{player.name} の再接続を待っています。残り {seconds(player.deadline!)} 秒</Notice>)}
     <section className="felt-table" aria-label="対戦の場" data-turn={view.turn ?? ''}>

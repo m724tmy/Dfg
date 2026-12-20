@@ -373,7 +373,13 @@
 
 .win-video { width: min(560px, 92vw); border-radius: 18px; display: block; margin: 0 auto 18px; box-shadow: 0 0 34px #9c3a58aa; }
 
-.win-overlay { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; background: #120a0e88; animation: fx-fade 4s ease-out both; }
+.win-overlay { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; pointer-events: none; background: #120a0e88; animation: fx-fade 3s ease-out both; }
 .win-overlay video { width: min(520px, 90vw); border-radius: 18px; box-shadow: 0 0 40px #9c3a58cc; }
 .saved-rules { display: flex; gap: 8px; margin: 10px 0; flex-wrap: wrap; }
 .saved-rules button { padding: 8px 14px; border-radius: 999px; border: 1px solid #bd7d92; background: #241a20; color: #f0e2da; font-weight: 700; cursor: pointer; }
+
+.turn-banner { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; padding: 6px 18px 6px 8px; border-radius: 999px; background: #241a20e6; border: 2px solid #bd7d92; color: #f0e2da; font-size: 1.05rem; box-shadow: 0 0 24px #9c3a5888; pointer-events: none; }
+.turn-banner .portrait { width: 38px; height: 38px; }
+.turn-banner.mine { border-color: #57cc6a; box-shadow: 0 0 34px #57cc6aaa; animation: bomb-pulse .8s ease-in-out infinite; }
+.opponent.acting .nameplate { outline: 3px solid #57cc6a; box-shadow: 0 0 30px #57cc6abb; transform: scale(1.12); }
+.opponent.acting .portrait { animation-duration: .55s; }
