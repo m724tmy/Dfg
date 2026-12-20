@@ -1,5 +1,6 @@
 import { cardLabel, cardRank, cardSuit, rankLabel, type Card, type Suit } from '../game/cards.js';
 import kingArt from './court/king.webp';
+import queenArt from './court/queen.webp';
 
 // All faces use the same 100 × 146 coordinate system, including the two mirrored indices.
 const shapes: Record<Suit, string> = {
@@ -52,9 +53,9 @@ function Silhouette({ variant }: { variant: 'queen' | 'jack' | 'jester' }) {
 }
 
 function Court({ rank, suit }: { rank: number; suit: Suit }) {
-  if (rank === 13) return <g>
+  if (rank >= 12) return <g>
     <clipPath id="king-clip"><rect x="14" y="6" width="72" height="134" rx="7" /></clipPath>
-    <image href={kingArt} x="14" y="6" width="72" height="134" preserveAspectRatio="xMidYMid slice" clipPath="url(#king-clip)" />
+    <image href={rank === 13 ? kingArt : queenArt} x="14" y="6" width="72" height="134" preserveAspectRatio="xMidYMid slice" clipPath="url(#king-clip)" />
     <rect x="14" y="6" width="72" height="134" rx="7" fill="none" stroke="#8a6a72" strokeWidth="1.2" />
     <g fill="currentColor"><Pip suit={suit} x={50} y={132} scale={.8} /></g>
   </g>;
